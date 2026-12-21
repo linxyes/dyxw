@@ -80,7 +80,7 @@ h1{font-size:26px;font-weight:800}
 <body>
 <header>
   <div><h1>📰 A股多源新闻热点简报</h1>
-  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 ｜ 央视 TOP6 · 财联社 TOP10 · 共振 · 风险日历</div>
+  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 ｜ 新闻联播/朝闻天下 TOP6 · 新闻30分/财联社 TOP10 · 共振 · 风险日历</div>
   <div class="auto-hint" id="autoHint">自动刷新：--</div></div>
   <div class="spacer"></div>
   <div class="stamp"><div>数据抓取 <b id="fetchTime">--</b></div><div>北京时间 <b id="clock">--:--:--</b></div></div>
@@ -123,13 +123,18 @@ const EPISODE_TOPS={"xwlb":[{"tag":"地缘","t":"乌称袭击克里米亚大桥 
 {"tag":"政策","t":"12月贷款市场报价利率(LPR)出炉：1年期和5年期以上均维持不变","p":["银行","地产"]},
 {"tag":"政策","t":"世界银行上调2026年中国经济增速预期","p":["宏观","外贸"]},
 {"tag":"地缘","t":"也门胡塞武装称打击沙特港口及输油设施","p":["石油","油运","军工"]},
-{"tag":"地缘","t":"俄乌冲突 乌防长证实乌军袭击克里米亚大桥","p":["军工","地缘"]}]};
+{"tag":"地缘","t":"俄乌冲突 乌防长证实乌军袭击克里米亚大桥","p":["军工","地缘"]},
+{"tag":"地缘","t":"日本民间团体代表称 日政府欲借新“安保三文件”打造“总体战”","p":["军工","信创"]},
+{"tag":"地缘","t":"日媒称防卫省将在冲绳建设并启用新基地","p":["军工"]},
+{"tag":"政策","t":"低温雨雪天气 保障“菜篮子”供应 稳菜价 多方合力守护百姓“菜篮子”","p":["消费","零售","食品"]},
+{"tag":"政策","t":"中央气象台发布低温蓝色预警 南方多地气温持续偏低","p":["消费","食品"]}]};
 const EPISODE={zwtx:{start:360,done:570,slot:'08:00 档'},xw30f:{start:720,done:810,slot:'12:00 档'},xwlb:{start:1140,done:1230,slot:'19:00 档'}};
+const TOP_N={xw30f:10};
 const CCTV_ID={xwlb:'TOPC1451528971114112',zwtx:'TOPC1451558496100826',xw30f:'TOPC1451559097947700'};
 const SOURCES=[{key:'xwlb',color:'var(--up)'},{key:'zwtx',color:'var(--acc)'},{key:'xw30f',color:'var(--acc2)'}];
 const SRC_KEYS=['xwlb','zwtx','xw30f','cls'];
 const SRC_NAMES={xwlb:'新闻联播',zwtx:'朝闻天下',xw30f:'新闻30分',cls:'财联社'};
-const CCTV_CACHE='news3';
+const CCTV_CACHE='news4';
 const G=id=>document.getElementById(id);
 const SECTOR_RULES=[
  {name:'6G / 卫星互联网',tag:'产业',kw:['6G','卫星互联网','低轨','空间站','星链','北斗','星网','天地一体'],plates:['6G','卫星互联网','通信设备'],chain:'产业链：基站射频 → 光模块 → 卫星制造 → 地面终端 → 运营服务',base:'6G 与卫星互联网政策推进、组网发射密集期。'},
@@ -181,13 +186,13 @@ if(kwHit(text,r.kw)){n++;r.plates.forEach(p=>{if(plates.indexOf(p)<0&&plates.len
 });
 return {n:n,plates:plates.length?plates:['—'],tag:tag};
 }
-function topsFromEpisode(items){
+function topsFromEpisode(items,key){
 const all=items.map(x=>{
 const t=String(x.t||'').replace(/^\[[^\]]*\]\s*/,'').trim();
 const c=classify(t+' '+(x.b||''));
 return {tag:c.tag,t:t,p:c.plates,_n:c.n};
 }).filter(x=>x.t).sort((a,b)=>b._n-a._n);
-return all.slice(0,6);
+return all.slice(0,TOP_N[key]||6);
 }
 function applyCctvData(sources,updated){
  let changed=false;
@@ -197,7 +202,7 @@ function applyCctvData(sources,updated){
   const cur=String(CCTV_DATE[k]||'').slice(0,10),nd=String(src.date||'').slice(0,10);
   if(nd&&cur&&cur>nd)return;
   if(isFrozen(k)&&!(nd&&nd>cur))return;
-  if(nd&&nd>cur){CCTV_DATE[k]=nd;const t=topsFromEpisode(items);if(t.length)SRC_TOPS[k]=t;changed=true}
+  if(nd&&nd>cur){CCTV_DATE[k]=nd;const t=topsFromEpisode(items,k);if(t.length)SRC_TOPS[k]=t;changed=true}
  });
  if(changed&&updated)LAST_FETCH=updated;
  return changed;
@@ -259,13 +264,14 @@ renderSectors(A.sectors);renderRiskCal(A.risks);renderResonance(A.resonance);
 function renderSources(clsItems){
 const today=bjParts().day;
 let html=SOURCES.map(s=>{
-const rows=(SRC_TOPS[s.key]||[]).slice(0,6).map((t,i)=>{
+const rows=(SRC_TOPS[s.key]||[]).slice(0,TOP_N[s.key]||6).map((t,i)=>{
 const plates=(t.p||[]).filter(p=>p!=='—').map(p=>`<span class="plate">${esc(p)}</span>`).join(' ');
 return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t"><span class="tag ${tagCls(t.tag)}">${t.tag}</span>${esc(t.t)}</div><div class="hot-meta">${plates}</div></div></div>`;
 }).join('');
 const d=String(CCTV_DATE[s.key]||'').slice(0,10);
 const badge=(d===today?' <b style="color:var(--dn)">最新</b>':'')+(isFrozen(s.key)?' <b style="color:var(--acc2)">🔒 已定稿</b>':'');
-return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(d+' '+EPISODE[s.key].slot)}${badge}</span></div><div class="hot">${rows}</div></div>`;
+const ft=s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">固定档期 12:00 档 · 每日 TOP10，当日播完锁定。<br>与财联社实时 TOP10 对齐展示。</div>':'';
+return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(d+' '+EPISODE[s.key].slot)}${badge}</span></div><div class="hot">${rows}</div>${ft}</div>`;
 }).join('');
 const clsRows=clsItems.slice(0,10).map((x,i)=>{
 const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(' · ');
@@ -364,7 +370,7 @@ if(!hadCache)saveCctvCache();
 G('fetchTime').textContent=LAST_FETCH;
 renderSources(CLS_ITEMS);
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），各列 TOP6，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。快照与页面均 08:00–20:30 每 5 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），新闻联播/朝闻天下 TOP6、新闻30分 TOP10，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。快照与页面均 08:00–20:30 每 5 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 setInterval(autoSync,5*60*1000);
 setTimeout(autoSync,300);
