@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A股多源新闻热点简报</title>
+<style>
+:root{--bg:#0a0f1c;--card:#131a2b;--card2:#182135;--bd:#26314a;--tx:#e8ecf5;--mut:#8792a8;--up:#ff4d4f;--dn:#12c48b;--acc:#4c9aff;--acc2:#ffb02e;--pur:#a46bff;--cy:#26d0ce}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--tx)}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55;max-width:1280px;margin:0 auto;padding:18px 20px 40px}
+header{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:6px 2px 16px;border-bottom:1px solid var(--bd);margin-bottom:18px}
+h1{font-size:26px;font-weight:800}
+.sub{color:var(--mut);font-size:12px;margin-top:4px}
+.auto-hint{font-size:11px;margin-top:6px;font-weight:600}
+.spacer{flex:1}
+.stamp{color:var(--mut);font-size:12px;text-align:right}
+.stamp b{color:var(--cy);font-variant-numeric:tabular-nums}
+.section-title{font-size:15px;font-weight:800;margin:22px 0 12px;padding-left:10px;border-left:3px solid var(--acc);display:flex;align-items:center;gap:8px}
+.section-title .en{font-size:10px;color:var(--mut);font-weight:600;letter-spacing:1px}
+.resonance{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.rchip{border:1px solid var(--bd);border-radius:20px;padding:6px 13px;font-size:12px;background:var(--card);display:flex;align-items:center;gap:7px}
+.rchip .nm{font-weight:700}
+.rchip .lv{font-size:10px;font-weight:800;padding:1px 7px;border-radius:8px}
+.lv3{background:#ff4d4f2e;color:var(--up)}
+.lv2{background:#ffb02e2e;color:var(--acc2)}
+.lv1{background:#4c9aff2e;color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.src,.risk,.cal{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.src-h{display:flex;align-items:center;gap:9px;padding:11px 15px;background:var(--card2);border-bottom:1px solid var(--bd)}
+.src-h .dot{width:8px;height:8px;border-radius:50%}
+.src-h h3{font-size:14px;font-weight:800}
+.src-h .date{margin-left:auto;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
+.src-h .btn{font-size:11px;color:var(--acc);border:1px solid var(--acc);background:#4c9aff14;border-radius:6px;padding:3px 10px;cursor:pointer}
+.src-h .btn.loading{opacity:.5;pointer-events:none}
+.hot-row{display:flex;gap:10px;padding:8px 15px;border-bottom:1px solid #26314a80;align-items:flex-start}
+.hot-row:last-child{border-bottom:none}
+.hot-row:hover{background:#4c9aff0d}
+.rank{flex:none;width:20px;height:20px;border-radius:5px;background:var(--bd);color:var(--tx);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rank.r1{background:var(--up);color:#fff}
+.rank.r2{background:#ff4d4f99;color:#fff}
+.rank.r3{background:#ffb02e80;color:#fff}
+.hot-body{flex:1;min-width:0}
+.hot-t{font-size:12.5px;line-height:1.45}
+.hot-t .tag{font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;margin-right:5px;vertical-align:middle}
+.tag.policy{background:#ff4d4f26;color:var(--up)}
+.tag.ind{background:#4c9aff26;color:var(--acc)}
+.tag.geo{background:#ffb02e26;color:var(--acc2)}
+.tag.risk{background:#a46bff26;color:var(--pur)}
+.hot-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:10px;color:var(--mut)}
+.hot-meta .tm{color:var(--cy);font-variant-numeric:tabular-nums}
+.hot-meta .st{color:var(--acc2)}
+.plate{display:inline-block;font-size:9.5px;color:var(--dn);border:1px solid #12c48b59;border-radius:4px;padding:0 5px}
+.rb-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+.risk-item,.cal-item{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid #26314a80;align-items:flex-start}
+.risk-item:last-child,.cal-item:last-child{border-bottom:none}
+.risk-lv{flex:none;font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;height:fit-content}
+.rl-hi{background:#ff4d4f2e;color:var(--up)}
+.rl-mid{background:#ffb02e2e;color:var(--acc2)}
+.rl-low{background:#4c9aff26;color:var(--acc)}
+.risk-tx,.cal-tx{font-size:12px}
+.risk-tx .why,.cal-tx .imp{color:var(--mut);font-size:11px;margin-top:2px}
+.cal-date{flex:none;width:52px;text-align:center;border-radius:8px;background:var(--card2);padding:4px 0}
+.cal-date .d{font-size:16px;font-weight:800;color:var(--acc2);line-height:1}
+.cal-date .m{font-size:9px;color:var(--mut);margin-top:2px}
+.sectors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sector{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
+.sector:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dn)}
+.sector.hot:before{background:var(--up)}
+.sector.warm:before{background:var(--acc2)}
+.sector h4{font-size:14px;font-weight:800;display:flex;align-items:center;gap:7px}
+.sector .heat{font-size:9px;font-weight:800;padding:1px 7px;border-radius:8px}
+.sector p{font-size:11.5px;color:var(--mut);margin-top:7px;line-height:1.5}
+.sector .chain{font-size:11px;color:var(--cy);margin-top:6px}
+.foot{color:var(--mut);font-size:10.5px;margin-top:24px;padding-top:14px;border-top:1px solid var(--bd);line-height:1.7}
+@media(max-width:820px){.grid2,.rb-grid{grid-template-columns:1fr 1fr}.sectors{grid-template-columns:1fr}}
+@media(max-width:560px){.grid2,.rb-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>📰 A股多源新闻热点简报</h1>
+  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 ｜ 央视 TOP6 · 财联社 TOP10 · 共振 · 风险日历</div>
+  <div class="auto-hint" id="autoHint">自动刷新：--</div></div>
+  <div class="spacer"></div>
+  <div class="stamp"><div>数据抓取 <b id="fetchTime">--</b></div><div>北京时间 <b id="clock">--:--:--</b></div></div>
+</header>
+<div class="section-title">一、各源 TOP 热点 <span class="en">TOP HOTSPOTS</span></div>
+<div class="grid2" id="sourceGrid"></div>
+<div class="section-title">跨源共振主题 <span class="en">CROSS-SOURCE RESONANCE · 四源实时归纳</span></div>
+<div class="resonance" id="resonance"></div>
+<div class="section-title">二、利好A股 · 产业/政策方向拆解 <span class="en">SECTOR BREAKDOWN</span></div>
+<div class="sectors" id="sectors"></div>
+<div class="section-title">三、风险清单 + 关键事件日历 <span class="en">RISKS & CALENDAR</span></div>
+<div class="rb-grid">
+  <div class="risk"><div class="src-h"><h3>⚠️ 风险清单</h3><span class="date">按级别排序</span></div><div id="riskList"></div></div>
+  <div class="cal"><div class="src-h"><h3>📅 关键事件日历</h3><span class="date">重要时点</span></div><div id="calList"></div></div>
+</div>
+<div class="foot" id="foot"></div>
+<script>
+const DATA={"meta":{"fetch":"2026-12-21 21:19:08","xwlb":"2026-12-21","zwtx":"2026-12-21","xw30f":"2026-12-21"},"cls":[{"tm":"21:12:57","lv":"C","t":"爱立信扩大云与AI基础设施业务 已与多家全球超大规模云服务商签署协议","st":[]},
+{"tm":"21:05:19","lv":"B","t":"ST易购：股票收盘价首次低于1元 存在终止上市风险","st":["ST易购"]},
+{"tm":"21:03:33","lv":"C","t":"Strategy上周增持1500枚比特币 持仓量达85.5万枚","st":[]},
+{"tm":"21:03:25","lv":"C","t":"洲际交易所：2026年布伦特原油期权成交量创历史新高","st":[]},
+{"tm":"20:57:34","lv":"C","t":"AMC创106年历史最高四天周末营收纪录 《复仇者联盟5》与《沙丘3》助推票房","st":[]},
+{"tm":"20:54:26","lv":"C","t":"爱施德：拟向苹果公司申请60亿元赊销额度并提供交叉担保","st":["爱施德"]},
+{"tm":"20:53:45","lv":"C","t":"农业农村部：要毫不放松抓好粮食生产 协调做好化肥等农资保供稳价","st":[]},
+{"tm":"20:50:48","lv":"B","t":"ST易购：拟1.5亿元至2.5亿元回购公司股份","st":["ST易购"]},
+{"tm":"20:50:46","lv":"B","t":"美股盘前要闻一览：台积电拟开辟存储芯片代工赛道；Anthropic限制用户训练研究引众怒；欧盟审查英伟达收购Hugging Face","st":[]},
+{"tm":"20:46:18","lv":"C","t":"*ST美芝：获投资人合计近2亿元现金捐赠","st":["*ST美芝"]}]};
+const EPISODE_TOPS={"xwlb":[{"tag":"地缘","t":"乌称袭击克里米亚大桥 俄拘捕涉克里米亚破坏活动人员","p":["军工","地缘"]},
+{"tag":"产业","t":"海军辽宁舰编队完成远海实战化训练","p":["军工","船舶"]},
+{"tag":"政策","t":"应对雨雪冰冻天气 各地多举措保\"菜篮子\"供给","p":["消费","零售","食品"]},
+{"tag":"政策","t":"我国将深入实施\"三北\"工程集中攻坚行动","p":["环保","基建"]},
+{"tag":"政策","t":"我国加快推进灌区现代化建设与改造","p":["水利","基建"]},
+{"tag":"产业","t":"一批新装备投入中国第43次南极考察任务","p":["高端制造","新质生产力"]}],"zwtx":[{"tag":"产业","t":"6G工业场景技术试验启动 / 全国6G\"一盘棋\"发展加快推进","p":["6G","通信设备"]},
+{"tag":"地缘","t":"伊朗称三艘油轮在霍尔木兹海峡触雷起火","p":["石油","油运","航运"]},
+{"tag":"地缘","t":"沙特吉达一天然气公司、吉赞港海上平台遭胡塞武装袭击","p":["油气","军工"]},
+{"tag":"地缘","t":"日媒称日本防卫省将建设并启用新基地 / 美国参议院拒绝推进国防授权法案","p":["军工"]},
+{"tag":"地缘","t":"又一艘油轮在伊拉克领海遭不明无人机袭击","p":["石油","油运","军工"]},
+{"tag":"地缘","t":"关注俄乌冲突 乌防长证实乌军袭击克里米亚大桥","p":["军工","地缘"]}],"xw30f":[{"tag":"产业","t":"海南：我国成功发射卫星互联网低轨32组卫星","p":["卫星互联网","商业航天"]},
+{"tag":"产业","t":"6G工业场景技术试验启动","p":["6G","通信设备"]},
+{"tag":"政策","t":"12月贷款市场报价利率(LPR)出炉：1年期和5年期以上均维持不变","p":["银行","地产"]},
+{"tag":"政策","t":"世界银行上调2026年中国经济增速预期","p":["宏观","外贸"]},
+{"tag":"地缘","t":"也门胡塞武装称打击沙特港口及输油设施","p":["石油","油运","军工"]},
+{"tag":"地缘","t":"俄乌冲突 乌防长证实乌军袭击克里米亚大桥","p":["军工","地缘"]}]};
+const EPISODE={zwtx:{start:360,done:570,slot:'08:00 档'},xw30f:{start:720,done:810,slot:'12:00 档'},xwlb:{start:1140,done:1230,slot:'19:00 档'}};
+const CCTV_ID={xwlb:'TOPC1451528971114112',zwtx:'TOPC1451558496100826',xw30f:'TOPC1451559097947700'};
+const SOURCES=[{key:'xwlb',color:'var(--up)'},{key:'zwtx',color:'var(--acc)'},{key:'xw30f',color:'var(--acc2)'}];
+const SRC_KEYS=['xwlb','zwtx','xw30f','cls'];
+const SRC_NAMES={xwlb:'新闻联播',zwtx:'朝闻天下',xw30f:'新闻30分',cls:'财联社'};
+const CCTV_CACHE='news3';
+const G=id=>document.getElementById(id);
+const SECTOR_RULES=[
+ {name:'6G / 卫星互联网',tag:'产业',kw:['6G','卫星互联网','低轨','空间站','星链','北斗','星网','天地一体'],plates:['6G','卫星互联网','通信设备'],chain:'产业链：基站射频 → 光模块 → 卫星制造 → 地面终端 → 运营服务',base:'6G 与卫星互联网政策推进、组网发射密集期。'},
+ {name:'商业航天',tag:'产业',kw:['商业航天','海上发射','火箭','发射任务','卫星发射','发射场','运载'],plates:['商业航天','卫星互联网'],chain:'产业链：火箭制造 → 卫星载荷 → 发射服务 → 测控运营',base:'商业航天高密度发射，发射与协同配套增强。'},
+ {name:'AI算力 / 半导体',tag:'产业',kw:['AI','算力','超节点','芯片','半导体','光模块','光芯片','GPU','大模型','液冷','数据中心','英伟达','存储芯片','晶圆','量检测'],plates:['AI算力','半导体','光模块'],chain:'产业链：AI超节点 → 光芯片/光模块 → 前道量检测 → 液冷配电',base:'AI 算力建设与半导体设备订单密集落地。'},
+ {name:'石油石化 / 油运',tag:'地缘',kw:['原油','油价','油轮','油气','石油','霍尔木兹','炼化','天然气','LNG','输油','加油'],plates:['石油石化','油运','航运'],chain:'影响链：原油价格↑ → 油轮运价↑ → 炼化成本↑',base:'地缘扰动抬升原油供应与运输风险溢价。'},
+ {name:'军工 / 自主可控',tag:'地缘',kw:['军工','国防','防卫省','军事','导弹','演习','军演','信创','网络安全','自主可控','量子密码','航母','战机','安保三文件'],plates:['军工','信创','网络安全'],chain:'产业链：主机厂 → 北斗 → 网络安全 → 信创算力',base:'周边安全与国防投入催化，自主可控受关注。'},
+ {name:'海南自贸 / 免税',tag:'政策',kw:['海南','自贸港','自由贸易港','免税','封关','自贸区'],plates:['海南自贸','免税','港口航运'],chain:'产业链：港口基建 → 免税零售 → 物流 → 文旅',base:'海南自贸港开放定调，关注封关基建与消费业态。'},
+ {name:'电力 / 绿色能源',tag:'产业',kw:['用电量','电网','特高压','储能','绿氢','光伏','风电','核电','清洁能源','电力市场','绿电'],plates:['电力','电网','储能'],chain:'产业链：发电 → 特高压 → 储能 → 绿氢',base:'用电需求印证经济活跃度，电网储能绿氢受益。'},
+ {name:'机器人 / 智能制造',tag:'产业',kw:['机器人','人形','智能制造','工业母机','新质生产力','高端制造','自动化','数控机床'],plates:['机器人','智能制造','新质生产力'],chain:'产业链：减速器/丝杠 → 伺服电机 → 本体制造 → 系统集成',base:'新质生产力投资较快增长，智能制造产业化加速。'},
+ {name:'医药 / 生物',tag:'产业',kw:['疫苗','医药','创新药','生物医药','GSK','医疗','医保','药品','集采','临床'],plates:['医药','创新药','疫苗'],chain:'产业链：创新药 → CXO → 疫苗 → 医疗流通',base:'医药疫苗合作、审批与集采进展影响收入预期。'},
+ {name:'消费 / 零售',tag:'政策',kw:['消费','零售','以旧换新','文旅','电商','白酒','家电','餐饮','免税','生猪','菜篮子'],plates:['消费','零售','食品'],chain:'影响链：促消费政策 → 终端零售 → 品牌与渠道',base:'促消费与保供政策推进，终端需求与"菜篮子"保供成为关注点。'},
+ {name:'金融 / 地产',tag:'政策',kw:['LPR','利率','降准','降息','银行','地产','房贷','券商','险资','证监会','贷款','息差','退市','面值'],plates:['银行','地产','券商'],chain:'影响链：利率平稳 → 银行息差 → 地产销售',base:'货币政策稳健、LPR 不变，关注地产尾部风险。'},
+ {name:'汽车 / 新能源车',tag:'产业',kw:['汽车','新能源车','整车','自动驾驶','智驾','锂电','充电桩','动力电池','车企'],plates:['汽车','新能源车','锂电'],chain:'产业链：动力电池 → 整车 → 智驾系统 → 充换电',base:'新能源车与智驾渗透率提升，订单与政策催化持续。'},
+ {name:'外贸 / 航运',tag:'产业',kw:['外贸','出口','进口','港口','航运','关税','集装箱','一带一路','海关','跨境电商'],plates:['外贸','港口','航运'],chain:'影响链：外需 → 出口订单 → 港口吞吐 → 航运运价',base:'外贸、关税与航运扰动影响出口链与港口吞吐。'},
+ {name:'量子科技 / 网安',tag:'产业',kw:['量子','后量子','PQC','密码','VPN','天融信','加密'],plates:['量子科技','网络安全'],chain:'产业链：量子密码 → 安全芯片 → 密码应用',base:'后量子密码与网安产品落地，偏题材催化。'},
+];
+const RISK_TOPICS=[
+ {lv:'高',name:'中东地缘与油气供应',kw:['霍尔木兹','油轮','胡塞','阿曼湾','沙特','伊朗','油气','原油','输油'],why:'扰动原油供应与油运运价，抬升避险情绪；关注石化、油运、军工波动。'},
+ {lv:'高',name:'俄乌与周边安全局势',kw:['克里米亚','俄乌','乌克兰','俄罗斯','辽宁舰','防卫省','安保三文件','军演','导弹'],why:'地缘事件密集，压制风险偏好，放大军工与自主可控波动。'},
+ {lv:'高',name:'退市与面值风险',kw:['面值退市','终止上市','低于1元','退市风险','面值风险','强制退市'],why:'低价股与地产链尾部风险，警惕强制退市与流动性冲击。'},
+ {lv:'中',name:'监管处罚与信披合规',kw:['处罚','罚款','误导性陈述','立案调查','违规','警示函','问询函'],why:'信披合规风险，概念炒作个股存在回调压力。'},
+ {lv:'中',name:'业绩与重大合同变动',kw:['终止','预减','亏损','下滑','减持','解禁','召回','业绩下修'],why:'订单/合作终止或业绩下修，直接冲击盈利预期。'},
+ {lv:'中',name:'极端天气与物流扰动',kw:['雨雪','低温','结冰','停运','保供','菜篮子','寒潮','强降雨'],why:'影响运输、农产品保供与消费节奏，关注运费与食品价格。'},
+ {lv:'低',name:'外围市场与流动性',kw:['美股','外盘','圣诞','汇率','美联储','网络攻击','海外'],why:'海外假期流动性下降，可能放大 A 股波动。'},
+];
+const CAL=[
+ {d:'12/22',m:'周一',t:'黄海北部军事任务(6时-16时禁航)',imp:'地缘/军工情绪'},
+ {d:'12/24',m:'周四',t:'金科股份原定临时股东会(已取消)',imp:'地产尾部风险观察'},
+ {d:'12/25',m:'周五',t:'海外圣诞假期，外盘流动性下降',imp:'外围波动放大'},
+ {d:'01/上旬',m:'2027',t:'2026年12月经济数据陆续披露',imp:'宏观验证窗口'},
+ {d:'01/中旬',m:'2027',t:'上市公司2026年报业绩预告密集期',imp:'业绩验证窗口'},
+ {d:'滚动',m:'实时',t:'中东局势 / 霍尔木兹海峡通航',imp:'油价与风险偏好核心变量'},
+];
+const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
+let CLS_ITEMS=DATA.cls,CCTV_DATE={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch;
+Object.keys(EPISODE).forEach(k=>{CCTV_DATE[k]=DATA.meta[k];SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
+function kwHit(text,kws){return kws.some(k=>text.indexOf(k)>=0)}
+function bjParts(){const d=new Date(Date.now()+8*3600*1000);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()}}
+function expectedDay(key){const {day,min}=bjParts();return min<EPISODE[key].start?new Date(Date.now()+8*3600*1000-24*3600*1000).toISOString().slice(0,10):day}
+function isFrozen(key){const {day,min}=bjParts(),d=String(CCTV_DATE[key]||'').slice(0,10);return d===expectedDay(key)&&d===day&&min>=EPISODE[key].done}
+function isNewsActive(){const d=new Date(Date.now()+8*3600*1000),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=8*60&&m<=15*60+30}
+function classify(text){
+let plates=[],tag='产业',n=0;
+SECTOR_RULES.forEach(r=>{
+if(kwHit(text,r.kw)){n++;r.plates.forEach(p=>{if(plates.indexOf(p)<0&&plates.length<3)plates.push(p)});if(tag==='产业')tag=r.tag}
+});
+return {n:n,plates:plates.length?plates:['—'],tag:tag};
+}
+function topsFromEpisode(items){
+const all=items.map(x=>{
+const t=String(x.t||'').replace(/^\[[^\]]*\]\s*/,'').trim();
+const c=classify(t+' '+(x.b||''));
+return {tag:c.tag,t:t,p:c.plates,_n:c.n};
+}).filter(x=>x.t).sort((a,b)=>b._n-a._n);
+return all.slice(0,6);
+}
+function applyCctvData(sources,updated){
+ let changed=false;
+ Object.keys(EPISODE).forEach(k=>{
+  const src=(sources||{})[k];if(!src)return;
+  const items=(src.items||[]).filter(x=>x&&x.t);if(!items.length)return;
+  const cur=String(CCTV_DATE[k]||'').slice(0,10),nd=String(src.date||'').slice(0,10);
+  if(nd&&cur&&cur>nd)return;
+  if(isFrozen(k)&&!(nd&&nd>cur))return;
+  if(nd&&nd>cur){CCTV_DATE[k]=nd;const t=topsFromEpisode(items);if(t.length)SRC_TOPS[k]=t;changed=true}
+ });
+ if(changed&&updated)LAST_FETCH=updated;
+ return changed;
+}
+function saveCctvCache(){
+ try{localStorage.setItem(CCTV_CACHE,JSON.stringify({u:LAST_FETCH,d:CCTV_DATE,t:SRC_TOPS}))}catch(e){}
+}
+function loadCctvCache(){
+ try{
+  const j=JSON.parse(localStorage.getItem(CCTV_CACHE)||'null');if(!j||!j.t)return false;
+  Object.keys(EPISODE).forEach(k=>{if(j.d&&j.d[k]>=CCTV_DATE[k]&&j.t[k]&&j.t[k].length){CCTV_DATE[k]=j.d[k];SRC_TOPS[k]=j.t[k]}});
+  if(j.u>LAST_FETCH)LAST_FETCH=j.u;
+  return true;
+ }catch(e){}return false;
+}
+function computeAnalysis(){
+const clsPool=CLS_ITEMS.filter(x=>!NEG_RE.test(x.t||''));
+const tx={
+cls:clsPool.map(x=>(x.t||'')+' '+(x.st||[]).join(' ')+' '+(x.sub||[]).join(' ')),
+xwlb:(SRC_TOPS.xwlb||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
+zwtx:(SRC_TOPS.zwtx||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
+xw30f:(SRC_TOPS.xw30f||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
+};
+const sectors=[],resonance=[];
+SECTOR_RULES.forEach(rule=>{
+const src={},titles=[];
+SRC_KEYS.forEach(sk=>{
+let n=0;
+(tx[sk]||[]).forEach((s,i)=>{if(kwHit(s,rule.kw)){n++;if(sk==='cls'&&titles.length<3)titles.push(String(clsPool[i].t||'').slice(0,42))}});
+src[sk]=n;
+});
+const total=SRC_KEYS.reduce((a,sk)=>a+src[sk],0);
+if(!total)return;
+const nsrc=SRC_KEYS.filter(sk=>src[sk]>0).length,score=total+nsrc*2;
+const heat=score>=10?'强':score>=6?'中强':score>=3?'中':'观察';
+let desc=rule.base+' 最新命中：'+SRC_KEYS.filter(sk=>src[sk]>0).map(sk=>SRC_NAMES[sk]+src[sk]+'条').join('、');
+if(titles.length)desc+='；财联社相关：'+titles.join(' / ');
+sectors.push({name:rule.name,heat:heat,cls:heat==='强'?'hot':heat==='中强'?'warm':'',desc:desc,chain:rule.chain,score:score,src:src});
+resonance.push({theme:rule.name,sig:nsrc,score:score});
+});
+sectors.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+resonance.sort((a,b)=>b.sig-a.sig||b.score-a.score);
+const hot=[];
+SRC_KEYS.forEach(sk=>{if(sk==='cls')clsPool.forEach(x=>hot.push(x.t||''));else (SRC_TOPS[sk]||[]).forEach(x=>hot.push(x.t||''))});
+const risks=[];
+RISK_TOPICS.forEach(tp=>{
+const hits=hot.filter(t=>kwHit(t,tp.kw));
+if(hits.length)risks.push({lv:tp.lv,t:tp.name+'（命中'+hits.length+'条）',why:tp.why+' 代表事件：'+hits[0].slice(0,38)});
+});
+const ord={'高':0,'中':1,'低':2};
+risks.sort((a,b)=>ord[a.lv]-ord[b.lv]);
+if(!risks.length)risks.push({lv:'低',t:'暂无显著突发风险信号',why:'未命中预设风险主题，维持常规跟踪。'});
+return {sectors:sectors.slice(0,9),risks:risks.slice(0,7),resonance:resonance.slice(0,6)};
+}
+function refreshAnalysis(){
+const A=computeAnalysis();
+renderSectors(A.sectors);renderRiskCal(A.risks);renderResonance(A.resonance);
+}
+function renderSources(clsItems){
+const today=bjParts().day;
+let html=SOURCES.map(s=>{
+const rows=(SRC_TOPS[s.key]||[]).slice(0,6).map((t,i)=>{
+const plates=(t.p||[]).filter(p=>p!=='—').map(p=>`<span class="plate">${esc(p)}</span>`).join(' ');
+return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t"><span class="tag ${tagCls(t.tag)}">${t.tag}</span>${esc(t.t)}</div><div class="hot-meta">${plates}</div></div></div>`;
+}).join('');
+const d=String(CCTV_DATE[s.key]||'').slice(0,10);
+const badge=(d===today?' <b style="color:var(--dn)">最新</b>':'')+(isFrozen(s.key)?' <b style="color:var(--acc2)">🔒 已定稿</b>':'');
+return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(d+' '+EPISODE[s.key].slot)}${badge}</span></div><div class="hot">${rows}</div></div>`;
+}).join('');
+const clsRows=clsItems.slice(0,10).map((x,i)=>{
+const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(' · ');
+return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t"><span class="tag ${x.lv==='B'?'risk':'ind'}">${x.lv==='B'?'重点':''}</span>${esc(x.t)}</div><div class="hot-meta"><span class="tm">${esc(x.tm)}</span>${st}</div></div></div>`;
+}).join('');
+html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报 · 实时TOP10</h3><button class="btn" id="clsRefresh">⟳ 立即刷新</button></div><div class="hot">${clsRows}</div>
+<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">政策 / 产业 / 行业 / 公告 / 地缘。<br>点「立即刷新」同步 · 08:00–15:30 每 5 分钟更新。</div></div>`;
+G('sourceGrid').innerHTML=html;
+G('clsRefresh').addEventListener('click',syncAll);
+}
+function renderResonance(list){
+G('resonance').innerHTML=[...list].sort((a,b)=>b.sig-a.sig).slice(0,6).map(m=>{
+const lv=m.sig>=3?'lv3':m.sig===2?'lv2':'lv1';
+const txt=m.sig>=3?(m.sig>=4?'四源共振':'三源共振'):m.sig===2?'双源共振':'单源';
+return `<span class="rchip"><span class="nm">${esc(m.theme)}</span><span class="lv ${lv}">${txt}</span></span>`;
+}).join('');
+}
+function renderSectors(list){
+G('sectors').innerHTML=list.map(s=>`<div class="sector ${s.cls}"><h4>${esc(s.name)}<span class="heat ${s.heat==='强'?'lv3':s.heat==='中强'?'lv2':'lv1'}">${s.heat}</span></h4><p>${esc(s.desc)}</p><div class="chain">↳ ${esc(s.chain)}</div></div>`).join('');
+}
+function renderRiskCal(list){
+G('riskList').innerHTML=list.map(r=>{
+const c=r.lv==='高'?'rl-hi':r.lv==='中'?'rl-mid':'rl-low';
+return `<div class="risk-item"><span class="risk-lv ${c}">${r.lv}风险</span><div class="risk-tx">${esc(r.t)}<div class="why">${esc(r.why)}</div></div></div>`;
+}).join('');
+G('calList').innerHTML=CAL.map(c=>`<div class="cal-item"><div class="cal-date"><div class="d">${esc(c.d)}</div><div class="m">${esc(c.m)}</div></div><div class="cal-tx">${esc(c.t)}<div class="imp">${esc(c.imp)}</div></div></div>`).join('');
+}
+function jsonp(url,cb){
+return new Promise((resolve,reject)=>{
+const s=document.createElement('script');
+const timer=setTimeout(()=>{done();reject(new Error('timeout'))},12000);
+function done(){clearTimeout(timer);try{delete window[cb]}catch(e){}if(s.parentNode)s.parentNode.removeChild(s)}
+window[cb]=d=>{done();resolve(d)};
+s.onerror=()=>{done();reject(new Error('network'))};
+s.src=url;document.head.appendChild(s);
+});
+}
+function bjDay(ms){try{return new Date(Number(ms)+8*3600*1000).toISOString().slice(0,10)}catch(e){return ''}}
+function episodeFromApi(list){
+const parts=(list||[]).filter(x=>/^\[/.test(x.title||''));
+if(!parts.length)return {date:'',items:[]};
+const days=parts.map(x=>bjDay(x.focus_date)).filter(Boolean);
+const mx=days.length?days.slice().sort().slice(-1)[0]:'';
+return {date:mx,items:(mx?parts.filter(x=>bjDay(x.focus_date)===mx):parts).slice(0,60).map(x=>({t:x.title||'',b:x.brief||''}))};
+}
+async function grabCctv(key){
+if(isFrozen(key))return;
+const cb='__cctv_'+key+'_'+Date.now();
+const url='https://api.cntv.cn/NewVideo/getVideoListByColumn?id='+CCTV_ID[key]+'&n=60&sort=desc&p=1&mode=2&serviceId=tvcctv&callback='+cb+'&_='+Date.now();
+let ep;
+try{const j=await jsonp(url,cb);ep=episodeFromApi((j.data||{}).list||[])}
+catch(e){
+try{const r=await fetch('cctv_latest.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();const src=(j.sources||{})[key];if(src)ep={date:src.date,items:src.items||[]}}catch(e2){}
+}
+if(!ep||!ep.items.length)return;
+if(applyCctvData({[key]:ep},'')){renderSources(CLS_ITEMS);refreshAnalysis();saveCctvCache()}
+}
+function syncCctvLive(){return Promise.all(Object.keys(EPISODE).map(grabCctv))}
+let AUTO_BUSY=false;
+async function syncAll(){
+if(AUTO_BUSY)return;AUTO_BUSY=true;
+const btn=G('clsRefresh');
+if(btn){btn.classList.add('loading');btn.textContent='刷新中…'}
+const ok=label=>{const b=G('clsRefresh');if(b){b.textContent=label;setTimeout(()=>{const x=G('clsRefresh');if(x)x.textContent='⟳ 立即刷新'},2500)}};
+try{
+const [rc,rv]=await Promise.all([
+fetch('cls_latest.json?t='+Date.now(),{cache:'no-store'}),
+fetch('cctv_latest.json?t='+Date.now(),{cache:'no-store'})
+]);
+let changed=false;
+if(rv.ok){try{const v=await rv.json();changed=applyCctvData(v.sources,v.updated)||changed}catch(e){}}
+if(rc.ok){const j=await rc.json();const items=(j.items||[]).filter(x=>x.t);if(items.length){CLS_ITEMS=items;LAST_FETCH=j.updated||LAST_FETCH;changed=true}}
+if(!changed)throw new Error('no fresh data');
+if(rv.ok)saveCctvCache();
+renderSources(CLS_ITEMS);refreshAnalysis();
+G('fetchTime').textContent=LAST_FETCH+'（已同步）';
+ok('✓ 已更新');
+}catch(e){ok('暂无更新')}
+finally{AUTO_BUSY=false}
+}
+let lastAutoOn=null;
+function updateAutoHint(){
+const on=isNewsActive();if(on===lastAutoOn)return;lastAutoOn=on;
+const el=G('autoHint');
+if(el){el.textContent=on?'自动刷新：开启 · 每 5 分钟同步':'自动刷新：已暂停（非活跃时段）';el.style.color=on?'var(--dn)':'var(--mut)'}
+}
+function pad(n){return String(n).padStart(2,'0')}
+function tick(){
+const d=new Date(Date.now()+8*3600*1000);
+G('clock').textContent=pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds());
+updateAutoHint();
+}
+function autoSync(){if(isNewsActive()){syncAll();syncCctvLive()}}
+const hadCache=loadCctvCache();
+if(!hadCache)saveCctvCache();
+G('fetchTime').textContent=LAST_FETCH;
+renderSources(CLS_ITEMS);
+refreshAnalysis();
+G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），各列 TOP6，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。快照与页面均 08:00–15:30 每 5 分钟同步。';
+updateAutoHint();tick();setInterval(tick,1000);
+setInterval(autoSync,5*60*1000);
+setTimeout(autoSync,300);
+</script>
+</body>
+</html>
