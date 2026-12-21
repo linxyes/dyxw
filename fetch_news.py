@@ -18,9 +18,9 @@ CCTV_COLUMNS = {
 }
 
 def in_window():
-    """北京时间 08:00-15:30 为抓取窗口，与页面自动同步一致。"""
+    """北京时间 08:00-20:30 为抓取窗口，与页面自动同步一致。"""
     m = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
-    return 8 * 60 <= m.hour * 60 + m.minute <= 15 * 60 + 30
+    return 8 * 60 <= m.hour * 60 + m.minute <= 20 * 60 + 30
 
 def stamp():
     return (datetime.datetime.utcnow() + datetime.timedelta(hours=8)).strftime('%Y-%m-%d %H:%M:%S')
@@ -90,7 +90,7 @@ def fetch_cctv():
 
 def main():
     if os.environ.get('GITHUB_EVENT_NAME') == 'schedule' and not in_window():
-        print('非抓取窗口（北京时间 08:00-15:30），跳过本次定时抓取')
+        print('非抓取窗口（北京时间 08:00-20:30），跳过本次定时抓取')
         return
     print('抓取财联社电报…')
     cls = fetch_cls()
