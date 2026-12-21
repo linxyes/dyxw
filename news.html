@@ -167,7 +167,7 @@ const CAL=[
 const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
 let CLS_ITEMS=DATA.cls,CCTV_DATE={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch;
 Object.keys(EPISODE).forEach(k=>{CCTV_DATE[k]=DATA.meta[k];SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
-function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
 function kwHit(text,kws){return kws.some(k=>text.indexOf(k)>=0)}
 function bjParts(){const d=new Date(Date.now()+8*3600*1000);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()}}
