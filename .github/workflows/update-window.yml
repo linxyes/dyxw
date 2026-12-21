@@ -1,0 +1,40 @@
+name: 调整自动同步窗口为 08:00–20:30
+
+on:
+  push:
+    paths:
+      - '.github/workflows/update-window.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 修改页面与抓取脚本窗口并生成最新快照
+        run: |
+          python3 - <<'PY'
+          def edit(path, reps):
+              s = open(path, encoding='utf-8').read()
+              for a, b in reps:
+                  assert a in s, (path, a)
+                  s = s.replace(a, b)
+              open(path, 'w', encoding='utf-8').write(s)
+              print('updated', path)
+
+          edit('news.html', [('15:30', '20:30'), ('m<=15*60+30', 'm<=20*60+30')])
+          edit('fetch_news.py', [('15:30', '20:30'), ('15 * 60 + 30', '20 * 60 + 30')])
+          edit('README.md', [('15:30', '20:30')])
+          PY
+          python3 fetch_news.py
+          rm -f .github/workflows/update-window.yml
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet || git commit -m "chore: 自动同步窗口改回 08:00–20:30"
+          git push
