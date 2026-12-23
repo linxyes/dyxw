@@ -107,8 +107,8 @@ h1{font-size:26px;font-weight:800}
 // 首屏不内嵌历史快照：启动时即时拉取 cls_latest.json / cctv_latest.json，避免展示过期数据
 const DATA={meta:{fetch:'',xwlb:'',zwtx:'',xw30f:''},cls:[]};
 const EPISODE_TOPS={xwlb:[],zwtx:[],xw30f:[]};
-// 北京时间分钟：朝闻天下 06:00–09:30、新闻30分 12:00–13:30、新闻联播 19:00–20:30
-const EPISODE={zwtx:{start:360,done:570},xw30f:{start:720,done:810},xwlb:{start:1140,done:1230}};
+// 北京时间分钟：各档开始时间；定稿由服务端按内容静默判定（CCTV_LOCKED），不写死结束时间
+const EPISODE={zwtx:{start:360},xw30f:{start:720},xwlb:{start:1140}};
 const TOP_N={xw30f:10};
 const CCTV_ID={xwlb:'TOPC1451528971114112',zwtx:'TOPC1451558496100826',xw30f:'TOPC1451559097947700'};
 const SOURCES=[{key:'xwlb',color:'var(--up)'},{key:'zwtx',color:'var(--acc)'},{key:'xw30f',color:'var(--acc2)'}];
@@ -157,7 +157,7 @@ function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?
 function kwHit(text,kws){return kws.some(k=>text.indexOf(k)>=0)}
 function bjParts(){const d=new Date(Date.now()+8*3600*1000);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()}}
 function expectedDay(key){const {day,min}=bjParts();return min<EPISODE[key].start?new Date(Date.now()+8*3600*1000-24*3600*1000).toISOString().slice(0,10):day}
-function isFrozen(key){const {day,min}=bjParts(),d=String(CCTV_DATE[key]||'').slice(0,10);return d===expectedDay(key)&&d===day&&min>=EPISODE[key].done}
+function isFrozen(key){const {day}=bjParts(),d=String(CCTV_DATE[key]||'').slice(0,10);return !!(CCTV_LOCKED[key]&&d===day&&d===expectedDay(key))}
 function isNewsActive(){const d=new Date(Date.now()+8*3600*1000),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=8*60&&m<=15*60+55}
 function classify(text){
 let plates=[],tag='产业',n=0;
@@ -266,7 +266,7 @@ return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><di
 }).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'当日暂无已定稿条目':'快照加载中…'}</div></div>`;
 const d=String(CCTV_DATE[s.key]||'').slice(0,10);
 const upd=String(CCTV_UPDATED[s.key]||'').slice(11,19);
-const frozen=isFrozen(s.key)||(CCTV_LOCKED[s.key]&&d===today);
+const frozen=isFrozen(s.key);
 const badge=(d===today?' <b style="color:var(--dn)">最新</b>':'')+(frozen?' <b style="color:var(--acc2)">🔒 已定稿</b>':'');
 const label=d?(d.slice(5)+(upd?' '+upd+' 更新':' 更新中')):'等待更新';
 const ft=s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">12:00–13:30 窗口内更新，定稿后锁定 · 每日 TOP10。<br>与财联社加红重点对齐展示。</div>':'';
@@ -418,7 +418,7 @@ G('fetchTime').textContent='正在加载快照…';
 renderSources(CLS_ITEMS);
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档按实际完结窗口抓取：朝闻天下 06:00–09:30、新闻30分 12:00–13:30、新闻联播 19:00–20:30；卡片显示各档最后实际更新时间，定稿后「🔒 已定稿」并停止重复抓取，次日新一期自动恢复。新闻联播/朝闻天下 TOP6、新闻30分 TOP10。财联社电报仅展示 A/B 级加红重点（共振/板块/风险仍按全量电报 + 热榜 + 央视三档五源重算）；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐 08:00–15:55 每 5 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档从 06:00 / 12:00 / 19:00 起抓取，内容连续 30 分钟无变化即自动「🔒 已定稿」并停止重复抓取，卡片显示各档最后实际更新时间，次日新一期自动恢复。新闻联播/朝闻天下 TOP6、新闻30分 TOP10。财联社电报仅展示 A/B 级加红重点（共振/板块/风险仍按全量电报 + 热榜 + 央视三档五源重算）；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐 08:00–15:55 每 5 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:08...、:03/:18...，页面晚约 1 分钟同步）
 function nextSlotMs(){

@@ -11,8 +11,8 @@
 - cls_hot.json：财联社热点资讯榜 TOP20（带阅读量，分析层 + 热榜模块）
 
 央视三档口径（北京时间分钟）：
-- 朝闻天下 06:00–09:30、新闻30分 12:00–13:30、新闻联播 19:00–20:30
-- 窗口内抓取，内容有变化才刷新该档 updated；窗口结束后 locked=True，不再抓取
+- 开始时间：朝闻天下 06:00、新闻30分 12:00、新闻联播 19:00
+- 内容连续 30 分钟无变化且至少 2 次确认即 locked=True 停抓；另有最晚兜底截止
 - updated 为该档最后一次内容更新的实际抓取时间，供前端直接展示
 """
 import hashlib
@@ -31,11 +31,12 @@ HOT_PARAMS = 'app=cailianpress&os=android&sv=862'
 HOT_SIGN = hashlib.md5(hashlib.sha1(HOT_PARAMS.encode()).hexdigest().encode()).hexdigest()
 HOT_URL = f'https://api3.cls.cn/v1/hot_list?{HOT_PARAMS}&sign={HOT_SIGN}'
 CCTV_API = 'https://api.cntv.cn/NewVideo/getVideoListByColumn?id={id}&n={n}&sort=desc&p=1&mode=2&serviceId=tvcctv'
-# key -> (栏目 ID, 名称, 开始分钟, 定稿分钟)
+# key -> (栏目 ID, 名称, 开始分钟, 静默定稿分钟, 最晚兜底分钟)
+# 静默定稿：内容连续 quiet 分钟无变化且至少 2 次确认才锁定；hard 为兜底截止时间（可超过 1440 表示次日）
 CCTV_COLUMNS = {
-    'xwlb': ('TOPC1451528971114112', '新闻联播', 19 * 60, 20 * 60 + 30),
-    'zwtx': ('TOPC1451558496100826', '朝闻天下', 6 * 60, 9 * 60 + 30),
-    'xw30f': ('TOPC1451559097947700', '新闻30分', 12 * 60, 13 * 60 + 30),
+    'xwlb': ('TOPC1451528971114112', '新闻联播', 19 * 60, 30, 25 * 60),
+    'zwtx': ('TOPC1451558496100826', '朝闻天下', 6 * 60, 30, 12 * 60),
+    'xw30f': ('TOPC1451559097947700', '新闻30分', 12 * 60, 30, 18 * 60),
 }
 BJ = datetime.timezone(datetime.timedelta(hours=8))
 
@@ -141,24 +142,30 @@ def items_sig(items):
 
 
 def fetch_cctv(prev):
-    """按各档完结窗口抓取，记录最后实际更新时间与定稿状态。"""
+    """按内容静默自动定稿：连续 quiet 分钟无变化且至少 2 次确认才锁定，避免硬截止漏内容。"""
     today, now_min = bj_now()
+    now = datetime.datetime.now(BJ)
+    # 凌晨 00:00-00:59 视为上一自然日的 24:00+，供新闻联播次日 01:00 兜底截止
+    eff_now = now_min + (1440 if now.hour < 1 else 0)
     out = {}
-    for key, (cid, name, start, done) in CCTV_COLUMNS.items():
+    for key, (cid, name, start, quiet, hard) in CCTV_COLUMNS.items():
         old = prev.get(key) or {}
         base = {
             'name': name,
             'date': old.get('date', ''),
             'items': old.get('items', []),
+            'sig': old.get('sig') or items_sig(old.get('items', [])),
             'updated': old.get('updated', ''),
+            'quiet': int(old.get('quiet', 0)),
             'locked': bool(old.get('locked', False)),
         }
-        # 当日档期尚未开始，或当日已定稿：直接沿用旧快照，不发请求
+        # 当日档期尚未开始：沿用旧快照并清除上一日锁定，等待新一期
         if now_min < start:
+            base['locked'] = False
             out[key] = base
             print(f'  {name}: 未到档期（{start//60:02d}:{start%60:02d} 开始），沿用旧快照')
             continue
-        if now_min >= done and base['date'] == today and base['locked']:
+        if base['date'] == today and base['locked']:
             out[key] = base
             print(f'  {name}: 已定稿（{base["updated"]}），跳过抓取')
             continue
@@ -172,16 +179,33 @@ def fetch_cctv(prev):
             if date != today:
                 # 接口仍停留在上一期：不覆盖当日已有快照，也不刷新更新时间
                 raise RuntimeError(f'接口最新日期 {date} 非当日 {today}')
-            changed = (date != base['date']) or (items_sig(items) != items_sig(base['items']))
+            sig = items_sig(items)
+            changed = (date != base['date']) or (sig != base['sig'])
             if changed:
                 base['date'] = date
                 base['items'] = items
+                base['sig'] = sig
                 base['updated'] = stamp()
-            base['locked'] = now_min >= done
+                base['quiet'] = 0
+                base['locked'] = False
+            else:
+                base['quiet'] += 1
+            idle = 0
+            if base['updated']:
+                try:
+                    last = datetime.datetime.strptime(base['updated'], '%Y-%m-%d %H:%M:%S').replace(tzinfo=BJ)
+                    idle = (now - last).total_seconds() / 60
+                except Exception:
+                    idle = 0
+            if idle >= quiet and base['quiet'] >= 2:
+                base['locked'] = True
+            if eff_now >= hard:
+                base['locked'] = True
             if not base['updated']:
                 base['updated'] = stamp()
             out[key] = base
             print(f'  {name}: {len(items)} 条 ({date}) | 更新 {base["updated"]}'
+                  f' | 静默 {base["quiet"]} 次/{idle:.0f} 分'
                   + (' | 🔒 已定稿' if base['locked'] else ''))
         except Exception as e:
             print(f'  ! 央视 {name} 抓取失败/尚未更新: {e}；保留旧快照', file=sys.stderr)
