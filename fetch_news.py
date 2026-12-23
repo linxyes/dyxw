@@ -161,6 +161,7 @@ def zwtx_item(x):
     return {
         't': t,
         'b': clean(x.get('brief', ''))[:120],
+        'ts': tm[:19],
         'tm': tm[11:16] if len(tm) >= 16 else '',
         'len': parse_len(x.get('length')),
         'url': clean(x.get('url', '')),

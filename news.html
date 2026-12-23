@@ -183,7 +183,7 @@ function zwtxTop(items){
 const clusters=[];
 items.forEach((x,i)=>{
 const t=String(x.t||'').replace(/^\[[^\]]*\]\s*/,'').trim(),c=classify(t+' '+(x.b||''));
-const rec={tag:c.tag,t:t,p:c.plates,_n:c.n,i:i,len:Number(x.len)||0,slot:String(x.tm||'').slice(0,2),tm:String(x.tm||'')};
+const rec={tag:c.tag,t:t,p:c.plates,_n:c.n,i:i,len:Number(x.len)||0,slot:String(x.tm||'').slice(0,2),tm:String(x.tm||''),ts:String(x.ts||'')};
 const key=zwtxNorm(t);
 let hit=null;
 for(let j=0;j<clusters.length;j++){if(zwtxSim(key,clusters[j].key)>=0.55){hit=clusters[j];break}}
@@ -290,14 +290,14 @@ const today=bjParts().day;
 let html=SOURCES.map(s=>{
 const rows=(SRC_TOPS[s.key]||[]).slice(0,TOP_N[s.key]||6).map((t,i)=>{
 const plates=(t.p||[]).filter(p=>p!=='—').map(p=>`<span class="plate">${esc(p)}</span>`).join(' ');
-const timeTag=t.tm?`<span class="tm">${esc(t.tm)}</span>`:'';
+const timeTag=t.tm?`<span class="tm">${esc(t.ts?t.ts.slice(5,16):(CCTV_DATE[s.key]?CCTV_DATE[s.key].slice(5)+' '+t.tm:t.tm))}</span>`:'';
 return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t">${timeTag}<span class="tag ${tagCls(t.tag)}">${t.tag}</span>${esc(t.t)}</div><div class="hot-meta">${plates}</div></div></div>`;
 }).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'当日暂无条目':'快照加载中…'}</div></div>`;
 const d=String(CCTV_DATE[s.key]||'').slice(0,10);
 const upd=String(CCTV_UPDATED[s.key]||'').slice(11,19);
 const badge=d===today?' <b style="color:var(--dn)">最新</b>':'';
 const label=d?(d.slice(5)+(upd?' '+upd+' 更新':' 更新中')):'等待更新';
-const ft=s.key==='zwtx'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">06/07/08 三档全量去重，按重要性与 A 股板块联动加权取 TOP6，条目前显示播出时间。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">每日 TOP10，内容有更新自动刷新。<br>与财联社电报对齐展示。</div>':'';
+const ft=s.key==='zwtx'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">06/07/08 三档全量去重，按重要性与 A 股板块联动加权取 TOP6，条目前显示具体播出时间（月-日 时:分）。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">每日 TOP10，内容有更新自动刷新。<br>与财联社电报对齐展示。</div>':'';
 return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(label)}${badge}</span></div><div class="hot">${rows}</div>${ft}</div>`;
 }).join('');
 const clsRows=clsItems.slice(0,10).map((x,i)=>{
@@ -426,7 +426,7 @@ renderSources(CLS_ITEMS);
 renderDaily();
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。卡片展示新闻联播 TOP6、朝闻天下 06/07/08 三档全量去重后 TOP6（按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权，条目前显示播出时间）、新闻30分 TOP10；共振/板块/风险联动以朝闻天下重要 TOP20 与另两档当日全量条目为样本。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。卡片展示新闻联播 TOP6、朝闻天下 06/07/08 三档全量去重后 TOP6（按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权，条目前显示具体播出时间（月-日 时:分））、新闻30分 TOP10；共振/板块/风险联动以朝闻天下重要 TOP20 与另两档当日全量条目为样本。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:10/...、:03/:18/...，页面晚约 1 分钟同步）
 function nextSlotMs(){
