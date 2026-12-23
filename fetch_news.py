@@ -20,6 +20,7 @@ HOT_SIGN = hashlib.md5(hashlib.sha1(HOT_PARAMS.encode()).hexdigest().encode()).h
 HOT_URL = f'https://api3.cls.cn/v1/hot_list?{HOT_PARAMS}&sign={HOT_SIGN}'
 CCTV_API = 'https://api.cntv.cn/NewVideo/getVideoListByColumn?id={id}&n={n}&sort=desc&p=1&mode=2&serviceId=tvcctv'
 CCTV_API_BY_DAY = 'https://api.cntv.cn/NewVideo/getVideoListByColumn?id={id}&n=100&sort=desc&p={p}&bd={bd}&mode=2&serviceId=tvcctv'
+CCTV_SEGMENTS_API = 'https://vdn.apps.cntv.cn/api/getHttpVideoInfo.do?pid={guid}'
 CCTV_COLUMNS = {
     'xwlb': ('TOPC1451528971114112', '新闻联播'),
     'zwtx': ('TOPC1451558496100826', '朝闻天下'),
@@ -165,7 +166,30 @@ def zwtx_item(x):
         'len': parse_len(x.get('length')),
         'url': clean(x.get('url', '')),
         'id': clean(x.get('id', '')),
+        'g': clean(x.get('guid', '')),
     }
+
+
+def zwtx_air_times(raw):
+    """从三档完整版播放切片接口取每条新闻的实际播出分钟（档期起点 + start 毫秒偏移）。"""
+    air = {}
+    for x in raw:
+        if str(x.get('mode')) != '0':
+            continue
+        title, guid = clean(x.get('title', '')), clean(x.get('guid', ''))
+        m = re.search(r'(\d{2}:\d{2})', title)
+        if not guid or not m:
+            continue
+        try:
+            j = get(CCTV_SEGMENTS_API.format(guid=guid))
+            base = datetime.datetime.strptime(m.group(1), '%H:%M')
+            for seg in (j.get('segments') or []):
+                sg, st = clean(seg.get('guid', '')), seg.get('start')
+                if sg and st is not None:
+                    air[sg] = (base + datetime.timedelta(milliseconds=int(st))).strftime('%H:%M')
+        except Exception as e:
+            print(f'  ! 播放切片获取失败({title}): {e}', file=sys.stderr)
+    return air
 
 
 def fetch_zwtx_full(cid):
@@ -198,8 +222,14 @@ def fetch_zwtx_full(cid):
     if not raw:
         raise RuntimeError('未解析到朝闻天下条目')
     items = [v for v in (zwtx_item(x) for x in raw) if v]
-    items.sort(key=lambda v: (v['tm'], v['id']))
+    air = zwtx_air_times(raw)
+    for it in items:
+        it['slot'] = it['tm']  # 所在档期（06:00/07:00/08:00），供跨档复现判断
+        it['tm'] = air.get(it['g'], it['tm'])  # 实际播出分钟，切片失败时回退到档期整点
+    items.sort(key=lambda v: (v['slot'], v['tm'], v['id']))
     date = bj_day(raw[0].get('focus_date')) or bd
+    if air:
+        print(f'  播放切片匹配 {sum(1 for v in items if v["g"] in air)}/{len(items)} 条实际播出分钟')
     return date, items
 
 
