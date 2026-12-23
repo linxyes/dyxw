@@ -2,57 +2,50 @@ name: 更新多源新闻快照
 
 on:
   schedule:
-    # 活跃时段：北京 08:00-15:55 每 5 分钟唤醒（UTC 00:00-07:55）
-    - cron: '*/5 0-7 * * *'
-    # 全天每 15 分钟保底唤醒（循环内按活跃/非活跃自动降为 5 / 15 分钟粒度）
-    - cron: '*/15 * * * *'
-  # 手动触发：立即启动长循环（与定时触发共用同一循环，由 concurrency 接管）
+    # 活跃时段：北京 08:00-15:55（UTC 00:00-07:55），每 5 分钟错峰唤醒
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 0-7 * * *'
+    # 其余时段：北京 16:00-次日 07:55（UTC 08:00-23:55），每 15 分钟错峰唤醒
+    - cron: '3,18,33,48 8-23 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# 同一时刻只保留一个循环：新运行接管旧循环；单次循环覆盖整个交易时段，扛住 cron 调度延迟
+# 短 run 模式：单次抓取即退出，不取消在途运行，避免 git 操作被中途终止
 concurrency:
   group: news-fetch
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: 抓取快照
+      - name: 抓取并发布快照
+        env:
+          TZ: Asia/Shanghai
         run: |
+          set -e
+          python3 fetch_news.py
+          git add cls_latest.json cctv_latest.json
+          if git diff --cached --quiet; then
+            echo "快照无变化，跳过提交"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          fetch_once() {
-            if python3 fetch_news.py; then
-              git add cls_latest.json cctv_latest.json
-              if ! git diff --staged --quiet; then
-                git commit -m "chore: 更新新闻快照 $(TZ=Asia/Shanghai date +%Y%m%d%H%M)"
-                git pull --rebase origin main || git reset --hard origin/main
-                git push || git reset --hard origin/main
-              fi
-            else
-              echo "抓取失败，保留旧快照"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: 更新新闻快照 $(date +%Y%m%d%H%M)"
+          git fetch origin main
+          git rebase -X theirs origin/main
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "快照已推送"
+              exit 0
             fi
-          }
-          # 定时 / 手动触发均进入同一长循环：首次立即抓取，之后按 5 / 15 分钟节奏
-          gap() {
-            local hm
-            hm=$((10#$(TZ=Asia/Shanghai date +%H%M)))
-            if [ "$hm" -ge 800 ] && [ "$hm" -le 1555 ]; then echo 300; else echo 900; fi
-          }
-          END=$(( $(date +%s) + 19800 ))
-          while [ "$(date +%s)" -lt "$END" ]; do
-            T0=$(date +%s)
-            fetch_once
-            G=$(gap)
-            SLEEP=$(( G - ( $(date +%s) - T0 ) ))
-            [ "$SLEEP" -gt 0 ] && sleep "$SLEEP"
+            sleep 3
+            git fetch origin main
+            git rebase -X theirs origin/main || true
           done
+          echo "::error::推送失败，保留本地快照与失败日志"
+          exit 1

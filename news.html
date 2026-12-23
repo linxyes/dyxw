@@ -98,36 +98,9 @@ h1{font-size:26px;font-weight:800}
 </div>
 <div class="foot" id="foot"></div>
 <script>
-const DATA={"meta":{"fetch":"2026-12-21 21:19:08","xwlb":"2026-12-21","zwtx":"2026-12-21","xw30f":"2026-12-21"},"cls":[{"tm":"21:12:57","lv":"C","t":"爱立信扩大云与AI基础设施业务 已与多家全球超大规模云服务商签署协议","st":[]},
-{"tm":"21:05:19","lv":"B","t":"ST易购：股票收盘价首次低于1元 存在终止上市风险","st":["ST易购"]},
-{"tm":"21:03:33","lv":"C","t":"Strategy上周增持1500枚比特币 持仓量达85.5万枚","st":[]},
-{"tm":"21:03:25","lv":"C","t":"洲际交易所：2026年布伦特原油期权成交量创历史新高","st":[]},
-{"tm":"20:57:34","lv":"C","t":"AMC创106年历史最高四天周末营收纪录 《复仇者联盟5》与《沙丘3》助推票房","st":[]},
-{"tm":"20:54:26","lv":"C","t":"爱施德：拟向苹果公司申请60亿元赊销额度并提供交叉担保","st":["爱施德"]},
-{"tm":"20:53:45","lv":"C","t":"农业农村部：要毫不放松抓好粮食生产 协调做好化肥等农资保供稳价","st":[]},
-{"tm":"20:50:48","lv":"B","t":"ST易购：拟1.5亿元至2.5亿元回购公司股份","st":["ST易购"]},
-{"tm":"20:50:46","lv":"B","t":"美股盘前要闻一览：台积电拟开辟存储芯片代工赛道；Anthropic限制用户训练研究引众怒；欧盟审查英伟达收购Hugging Face","st":[]},
-{"tm":"20:46:18","lv":"C","t":"*ST美芝：获投资人合计近2亿元现金捐赠","st":["*ST美芝"]}]};
-const EPISODE_TOPS={"xwlb":[{"tag":"地缘","t":"乌称袭击克里米亚大桥 俄拘捕涉克里米亚破坏活动人员","p":["军工","地缘"]},
-{"tag":"产业","t":"海军辽宁舰编队完成远海实战化训练","p":["军工","船舶"]},
-{"tag":"政策","t":"应对雨雪冰冻天气 各地多举措保\"菜篮子\"供给","p":["消费","零售","食品"]},
-{"tag":"政策","t":"我国将深入实施\"三北\"工程集中攻坚行动","p":["环保","基建"]},
-{"tag":"政策","t":"我国加快推进灌区现代化建设与改造","p":["水利","基建"]},
-{"tag":"产业","t":"一批新装备投入中国第43次南极考察任务","p":["高端制造","新质生产力"]}],"zwtx":[{"tag":"产业","t":"6G工业场景技术试验启动 / 全国6G\"一盘棋\"发展加快推进","p":["6G","通信设备"]},
-{"tag":"地缘","t":"伊朗称三艘油轮在霍尔木兹海峡触雷起火","p":["石油","油运","航运"]},
-{"tag":"地缘","t":"沙特吉达一天然气公司、吉赞港海上平台遭胡塞武装袭击","p":["油气","军工"]},
-{"tag":"地缘","t":"日媒称日本防卫省将建设并启用新基地 / 美国参议院拒绝推进国防授权法案","p":["军工"]},
-{"tag":"地缘","t":"又一艘油轮在伊拉克领海遭不明无人机袭击","p":["石油","油运","军工"]},
-{"tag":"地缘","t":"关注俄乌冲突 乌防长证实乌军袭击克里米亚大桥","p":["军工","地缘"]}],"xw30f":[{"tag":"产业","t":"海南：我国成功发射卫星互联网低轨32组卫星","p":["卫星互联网","商业航天"]},
-{"tag":"产业","t":"6G工业场景技术试验启动","p":["6G","通信设备"]},
-{"tag":"政策","t":"12月贷款市场报价利率(LPR)出炉：1年期和5年期以上均维持不变","p":["银行","地产"]},
-{"tag":"政策","t":"世界银行上调2026年中国经济增速预期","p":["宏观","外贸"]},
-{"tag":"地缘","t":"也门胡塞武装称打击沙特港口及输油设施","p":["石油","油运","军工"]},
-{"tag":"地缘","t":"俄乌冲突 乌防长证实乌军袭击克里米亚大桥","p":["军工","地缘"]},
-{"tag":"地缘","t":"日本民间团体代表称 日政府欲借新“安保三文件”打造“总体战”","p":["军工","信创"]},
-{"tag":"地缘","t":"日媒称防卫省将在冲绳建设并启用新基地","p":["军工"]},
-{"tag":"政策","t":"低温雨雪天气 保障“菜篮子”供应 稳菜价 多方合力守护百姓“菜篮子”","p":["消费","零售","食品"]},
-{"tag":"政策","t":"中央气象台发布低温蓝色预警 南方多地气温持续偏低","p":["消费","食品"]}]};
+// 首屏不内嵌历史快照：启动时即时拉取 cls_latest.json / cctv_latest.json，避免展示过期数据
+const DATA={meta:{fetch:'',xwlb:'',zwtx:'',xw30f:''},cls:[]};
+const EPISODE_TOPS={xwlb:[],zwtx:[],xw30f:[]};
 const EPISODE={zwtx:{start:360,done:570,slot:'08:00 档'},xw30f:{start:720,done:810,slot:'12:00 档'},xwlb:{start:1140,done:1230,slot:'19:00 档'}};
 const TOP_N={xw30f:10};
 const CCTV_ID={xwlb:'TOPC1451528971114112',zwtx:'TOPC1451558496100826',xw30f:'TOPC1451559097947700'};
@@ -170,7 +143,7 @@ const CAL=[
  {d:'滚动',m:'实时',t:'中东局势 / 霍尔木兹海峡通航',imp:'油价与风险偏好核心变量'},
 ];
 const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
-let CLS_ITEMS=DATA.cls,CCTV_DATE={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch;
+let CLS_ITEMS=DATA.cls,CCTV_DATE={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',HAS_SNAPSHOT=false;
 Object.keys(EPISODE).forEach(k=>{CCTV_DATE[k]=DATA.meta[k];SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
@@ -267,7 +240,7 @@ let html=SOURCES.map(s=>{
 const rows=(SRC_TOPS[s.key]||[]).slice(0,TOP_N[s.key]||6).map((t,i)=>{
 const plates=(t.p||[]).filter(p=>p!=='—').map(p=>`<span class="plate">${esc(p)}</span>`).join(' ');
 return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t"><span class="tag ${tagCls(t.tag)}">${t.tag}</span>${esc(t.t)}</div><div class="hot-meta">${plates}</div></div></div>`;
-}).join('');
+}).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'当日暂无已定稿条目':'快照加载中…'}</div></div>`;
 const d=String(CCTV_DATE[s.key]||'').slice(0,10);
 const badge=(d===today?' <b style="color:var(--dn)">最新</b>':'')+(isFrozen(s.key)?' <b style="color:var(--acc2)">🔒 已定稿</b>':'');
 const ft=s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">固定档期 12:00 档 · 每日 TOP10，当日播完锁定。<br>与财联社实时 TOP10 对齐展示。</div>':'';
@@ -276,7 +249,7 @@ return `<div class="src"><div class="src-h"><span class="dot" style="background:
 const clsRows=clsItems.slice(0,10).map((x,i)=>{
 const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(' · ');
 return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t"><span class="tag ${x.lv==='B'?'risk':'ind'}">${x.lv==='B'?'重点':''}</span>${esc(x.t)}</div><div class="hot-meta"><span class="tm">${esc(x.tm)}</span>${st}</div></div></div>`;
-}).join('');
+}).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'暂无电报':'快照加载中…'}</div></div>`;
 html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报 · 实时TOP10</h3><button class="btn" id="clsRefresh">⟳ 立即刷新</button></div><div class="hot">${clsRows}</div>
 <div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">政策 / 产业 / 行业 / 公告 / 地缘。<br>点「立即刷新」同步 · 08:00–15:55 每 5 分钟更新，其余时段每 15 分钟。</div></div>`;
 G('sourceGrid').innerHTML=html;
@@ -297,7 +270,19 @@ G('riskList').innerHTML=list.map(r=>{
 const c=r.lv==='高'?'rl-hi':r.lv==='中'?'rl-mid':'rl-low';
 return `<div class="risk-item"><span class="risk-lv ${c}">${r.lv}风险</span><div class="risk-tx">${esc(r.t)}<div class="why">${esc(r.why)}</div></div></div>`;
 }).join('');
-G('calList').innerHTML=CAL.map(c=>`<div class="cal-item"><div class="cal-date"><div class="d">${esc(c.d)}</div><div class="m">${esc(c.m)}</div></div><div class="cal-tx">${esc(c.t)}<div class="imp">${esc(c.imp)}</div></div></div>`).join('');
+G('calList').innerHTML=CAL.filter(calVisible).map(c=>`<div class="cal-item"><div class="cal-date"><div class="d">${esc(c.d)}</div><div class="m">${esc(c.m)}</div></div><div class="cal-tx">${esc(c.t)}<div class="imp">${esc(c.imp)}</div></div></div>`).join('')||'<div class="cal-item"><div class="cal-tx">暂无临近事件</div></div>';
+}
+function calVisible(c){
+if(c.d==='滚动')return true;
+const now=new Date(Date.now()+8*3600*1000),y=now.getUTCFullYear();
+const cur=(now.getUTCMonth()+1)*100+now.getUTCDate();
+if(/^\d{2}\/\d{2}$/.test(c.d)){
+const [m,d]=c.d.split('/').map(Number);let v=m*100+d;
+if(v+600<cur)v+=1200; // 跨年条目（如 12 月展示次年 1 月事件）
+return v>=cur;
+}
+if(c.m&&/^20\d{2}$/.test(c.m))return Number(c.m)>=y;
+return true;
 }
 function jsonp(url,cb){
 return new Promise((resolve,reject)=>{
@@ -330,26 +315,40 @@ if(!ep||!ep.items.length)return;
 if(applyCctvData({[key]:ep},'')){renderSources(CLS_ITEMS);refreshAnalysis();saveCctvCache()}
 }
 function syncCctvLive(){return Promise.all(Object.keys(EPISODE).map(grabCctv))}
+async function getJson(url){
+const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+finally{clearTimeout(t)}
+}
 let AUTO_BUSY=false;
 async function syncAll(){
 if(AUTO_BUSY)return;AUTO_BUSY=true;
 const btn=G('clsRefresh');
 if(btn){btn.classList.add('loading');btn.textContent='刷新中…'}
-const ok=label=>{const b=G('clsRefresh');if(b){b.textContent=label;setTimeout(()=>{const x=G('clsRefresh');if(x)x.textContent='⟳ 立即刷新'},2500)}};
+const ok=label=>{const b=G('clsRefresh');if(b){b.classList.remove('loading');b.textContent=label;setTimeout(()=>{const x=G('clsRefresh');if(x)x.textContent='⟳ 立即刷新'},2500)}};
 try{
-const [rc,rv]=await Promise.all([
-fetch('cls_latest.json?t='+Date.now(),{cache:'no-store'}),
-fetch('cctv_latest.json?t='+Date.now(),{cache:'no-store'})
+const [jc,jv]=await Promise.all([
+getJson('cls_latest.json?t='+Date.now()),
+getJson('cctv_latest.json?t='+Date.now())
 ]);
-let changed=false;
-if(rv.ok){try{const v=await rv.json();changed=applyCctvData(v.sources,v.updated)||changed}catch(e){}}
-if(rc.ok){const j=await rc.json();const items=(j.items||[]).filter(x=>x.t);if(items.length){CLS_ITEMS=items;LAST_FETCH=j.updated||LAST_FETCH;changed=true}}
-if(!changed)throw new Error('no fresh data');
-if(rv.ok)saveCctvCache();
-renderSources(CLS_ITEMS);refreshAnalysis();
-G('fetchTime').textContent=LAST_FETCH+'（已同步）';
-ok('✓ 已更新');
-}catch(e){ok('暂无更新')}
+let changed=!HAS_SNAPSHOT;
+if(jv&&jv.sources)changed=applyCctvData(jv.sources,jv.updated)||changed;
+const items=((jc&&jc.items)||[]).filter(x=>x.t);
+if(items.length){
+const sig=JSON.stringify(items);
+if(sig!==CLS_SIG){CLS_ITEMS=items;CLS_SIG=sig;changed=true}
+}
+if(!items.length&&!changed)throw new Error('no fresh data');
+HAS_SNAPSHOT=true;
+if(jc&&jc.updated)LAST_FETCH=jc.updated;
+if(jv&&jv.sources)saveCctvCache();
+if(changed){renderSources(CLS_ITEMS);refreshAnalysis()}
+G('fetchTime').textContent=(LAST_FETCH||'--')+'（已同步）';
+ok(changed?'✓ 已更新':'无新内容');
+}catch(e){
+if(!HAS_SNAPSHOT){G('fetchTime').textContent='快照暂不可用';renderSources(CLS_ITEMS);refreshAnalysis()}
+ok('⚠ 同步失败');
+}
 finally{AUTO_BUSY=false}
 }
 let lastAutoOn=null;
@@ -367,12 +366,19 @@ updateAutoHint();
 function autoSync(){syncAll();syncCctvLive()}
 const hadCache=loadCctvCache();
 if(!hadCache)saveCctvCache();
-G('fetchTime').textContent=LAST_FETCH;
+G('fetchTime').textContent='正在加载快照…';
 renderSources(CLS_ITEMS);
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），新闻联播/朝闻天下 TOP6、新闻30分 TOP10，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。快照与页面 08:00–15:55 每 5 分钟同步，其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），新闻联播/朝闻天下 TOP6、新闻30分 TOP10，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。服务端直连接口定时生成快照，页面对齐 08:00–15:55 每 5 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
-function scheduleAuto(){setTimeout(function(){autoSync();scheduleAuto()},(isNewsActive()?5:15)*60*1000)}
+// 对齐服务端错峰刻度（服务端 :03/:08...、:03/:18...，页面晚约 1 分钟同步）
+function nextSlotMs(){
+const step=isNewsActive()?5:15;
+const now=new Date(Date.now()+8*3600*1000);
+const diff=((4-now.getUTCMinutes()%step+step)%step)*60000-now.getUTCSeconds()*1000-now.getUTCMilliseconds();
+return diff>0?diff:diff+step*60000;
+}
+function scheduleAuto(){setTimeout(function(){autoSync();scheduleAuto()},nextSlotMs())}
 scheduleAuto();
 setTimeout(autoSync,300);
 </script>
