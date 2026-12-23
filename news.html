@@ -134,7 +134,7 @@ const SECTOR_RULES=[
  {name:'量子科技 / 网安',tag:'产业',kw:['量子','后量子','PQC','密码','VPN','天融信','加密'],plates:['量子科技','网络安全'],chain:'产业链：量子密码 → 安全芯片 → 密码应用',base:'后量子密码与网安产品落地，偏题材催化。'},
 ];
 const RISK_TOPICS=[
- {lv:'高',name:'中东地缘与油气供应',kw:['霍尔木兹','油轮','胡塞','阿曼湾','沙特','伊朗','油气','原油','输油'],why:'扰动原油供应与油运运价，抬升避险情绪；关注石化、油运、军工波动。'},
+ {lv:'高',name:'中东地缘与油气供应',kw:['霍尔木兹','阿曼湾','油轮','胡塞','输油','触雷','封锁海峡'],pair:[['伊朗','袭击'],['沙特','袭击'],['以色列','袭击'],['伊拉克','袭击'],['红海','袭击'],['中东','袭击'],['伊朗','无人机'],['沙特','无人机'],['伊朗','导弹'],['沙特','导弹']],neg:['暂无','停火','会谈','会见','库存','大跌','走低','震荡','离任前'],why:'扰动原油供应与油运运价，抬升避险情绪；关注石化、油运、军工波动。'},
  {lv:'高',name:'俄乌与周边安全局势',kw:['克里米亚','俄乌','乌克兰','俄罗斯','辽宁舰','防卫省','安保三文件','军演','导弹'],why:'地缘事件密集，压制风险偏好，放大军工与自主可控波动。'},
  {lv:'高',name:'退市与面值风险',kw:['面值退市','终止上市','低于1元','退市风险','面值风险','强制退市'],why:'低价股与地产链尾部风险，警惕强制退市与流动性冲击。'},
  {lv:'中',name:'监管处罚与信披合规',kw:['处罚','罚款','误导性陈述','立案调查','违规','警示函','问询函'],why:'信披合规风险，概念炒作个股存在回调压力。'},
@@ -142,6 +142,11 @@ const RISK_TOPICS=[
  {lv:'中',name:'极端天气与物流扰动',kw:['雨雪','低温','结冰','停运','保供','菜篮子','寒潮','强降雨'],why:'影响运输、农产品保供与消费节奏，关注运费与食品价格。'},
  {lv:'低',name:'外围市场与流动性',kw:['美股','外盘','圣诞','汇率','美联储','网络攻击','海外'],why:'海外假期流动性下降，可能放大 A 股波动。'},
 ];
+function riskHit(t,tp){
+if(tp.neg&&tp.neg.some(w=>t.indexOf(w)>=0))return false;
+if(tp.kw&&tp.kw.some(w=>t.indexOf(w)>=0))return true;
+return !!(tp.pair&&tp.pair.some(g=>g.every(w=>t.indexOf(w)>=0)));
+}
 const CAL=[
  {d:'12/22',m:'周一',t:'黄海北部军事任务(6时-16时禁航)',imp:'地缘/军工情绪'},
  {d:'12/24',m:'周四',t:'金科股份原定临时股东会(已取消)',imp:'地产尾部风险观察'},
@@ -263,10 +268,17 @@ if(sk==='cls')clsPool.forEach(x=>allTitles.push(x.t||''));
 else if(sk==='hot')hotPool.forEach(x=>allTitles.push(x.t||''));
 else (CCTV_FULL[sk]||[]).forEach(x=>allTitles.push(x.t||''));
 });
+const uniq=[];
+allTitles.forEach(t=>{
+if(!t)return;
+const k=cctvNorm(t);
+if(uniq.some(u=>cctvSim(k,u.k)>=0.55))return;
+uniq.push({k:k,t:t});
+});
 const risks=[];
 RISK_TOPICS.forEach(tp=>{
-const hits=allTitles.filter(t=>kwHit(t,tp.kw));
-if(hits.length)risks.push({lv:tp.lv,t:tp.name+'（命中'+hits.length+'条）',why:tp.why+' 代表事件：'+hits[0].slice(0,38)});
+const hits=uniq.filter(u=>riskHit(u.t,tp)).map(u=>u.t);
+if(hits.length)risks.push({lv:tp.lv,t:tp.name+'（命中'+hits.length+'起）',why:tp.why+' 代表事件：'+hits.slice(0,3).map(t=>t.slice(0,32)).join(' / ')});
 });
 const ord={'高':0,'中':1,'低':2};
 risks.sort((a,b)=>ord[a.lv]-ord[b.lv]);
