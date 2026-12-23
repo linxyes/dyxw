@@ -79,7 +79,7 @@ def fetch_cls():
             'b': clean(x.get('brief') or '')[:220],
             'sub': [s.get('subject_name') for s in (x.get('subjects') or []) if s.get('subject_name')],
         })
-    return items[:20]
+    return items[:10]
 
 
 def fetch_hot(prev):
