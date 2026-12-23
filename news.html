@@ -85,7 +85,7 @@ h1{font-size:26px;font-weight:800}
 <body>
 <header>
   <div><h1>📰 A股多源新闻热点简报</h1>
-  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 · 财联社热榜 ｜ 央视三档 TOP6/10 · 财联社电报（热度 TOP20 / 最新 10 条切换）· 热榜 TOP10 · 共振 · 风险日历</div>
+  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 · 财联社热榜 ｜ 央视三档 TOP6/10 · 财联社电报（热度 TOP10 / 最新 10 条切换）· 热榜 TOP10 · 共振 · 风险日历</div>
   <div class="auto-hint" id="autoHint">自动刷新：--</div></div>
   <div class="spacer"></div>
   <div class="stamp"><div>数据抓取 <b id="fetchTime">--</b></div><div>北京时间 <b id="clock">--:--:--</b></div></div>
@@ -303,14 +303,14 @@ const ft=s.key==='zwtx'?'<div style="padding:9px 15px;font-size:10px;color:var(-
 return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(label)}${badge}</span></div><div class="hot">${rows}</div>${ft}</div>`;
 }).join('');
 const hBtn=CLS_MODE==='heat'?'style="background:var(--acc);color:#fff"':'',tBtn=CLS_MODE==='time'?'style="background:var(--acc);color:#fff"':'';
-html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报</h3><span style="margin-left:auto;display:flex;gap:5px"><button class="btn" ${hBtn} onclick="CLS_MODE='heat';renderClsCard()">热度 TOP20</button><button class="btn" ${tBtn} onclick="CLS_MODE='time';renderClsCard()">最新 10 条</button></span><span class="date" id="clsDate" style="margin-left:0">加载中…</span></div><div class="hot" id="clsList" style="max-height:420px;overflow-y:auto"></div>
-<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">按官方阅读数、分享数与加红级别加权全天累计取 TOP20，可切换按时间查看最新 10 条（A/B 级加红）· 共振/板块/风险仍计入全量 20 条电报与热榜。<br>工作日 08:00–15:59 每 7 分钟同步，其余时段每 15 分钟。</div></div>`;
+html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报</h3><span style="margin-left:auto;display:flex;gap:5px"><button class="btn" ${hBtn} onclick="CLS_MODE='heat';renderClsCard()">热度 TOP10</button><button class="btn" ${tBtn} onclick="CLS_MODE='time';renderClsCard()">最新 10 条</button></span><span class="date" id="clsDate" style="margin-left:0">加载中…</span></div><div class="hot" id="clsList" style="max-height:420px;overflow-y:auto"></div>
+<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">按官方阅读数、分享数与加红级别加权全天累计取 TOP30，页面展示前 10 条，可切换按时间查看最新 10 条（A/B 级加红）· 共振/板块/风险仍计入全量 20 条电报与热榜。<br>工作日 08:00–15:59 每 7 分钟同步，其余时段每 15 分钟。</div></div>`;
 G('sourceGrid').innerHTML=html;
 renderClsCard();
 }
 function renderClsCard(){
 const isHeat=CLS_MODE==='heat';
-const src=isHeat?DAILY_ITEMS.slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,20):CLS_ITEMS.slice(0,10);
+const src=isHeat?DAILY_ITEMS.slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,10):CLS_ITEMS.slice(0,10);
 const rows=src.map((x,i)=>{
 const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(' · ');
 const red=x.lv==='A'?'重磅':x.lv==='B'?'加红':'';
