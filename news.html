@@ -115,7 +115,7 @@ const TOP_N={xw30f:10};
 const SOURCES=[{key:'xwlb',color:'var(--up)'},{key:'zwtx',color:'var(--acc)'},{key:'xw30f',color:'var(--acc2)'}];
 const SRC_KEYS=['xwlb','zwtx','xw30f','cls','hot'];
 const SRC_NAMES={xwlb:'新闻联播',zwtx:'朝闻天下',xw30f:'新闻30分',cls:'财联社',hot:'热榜'};
-const CCTV_CACHE='news6';
+const CCTV_CACHE='news7';
 const G=id=>document.getElementById(id);
 const SECTOR_RULES=[
  {name:'6G / 卫星互联网',tag:'产业',kw:['6G','卫星互联网','低轨','空间站','星链','北斗','星网','天地一体'],plates:['6G','卫星互联网','通信设备'],chain:'产业链：基站射频 → 光模块 → 卫星制造 → 地面终端 → 运营服务',base:'6G 与卫星互联网政策推进、组网发射密集期。'},
@@ -165,28 +165,20 @@ if(kwHit(text,r.kw)){n++;r.plates.forEach(p=>{if(plates.indexOf(p)<0&&plates.len
 });
 return {n:n,plates:plates.length?plates:['—'],tag:tag};
 }
-function topsFromEpisode(items){
-const all=items.map(x=>{
-const t=String(x.t||'').replace(/^\[[^\]]*\]\s*/,'').trim();
-const c=classify(t+' '+(x.b||''));
-return {tag:c.tag,t:t,p:c.plates,_n:c.n};
-}).filter(x=>x.t).sort((a,b)=>b._n-a._n);
-return all;
-}
-// 朝闻天下 TOP6：三档全量按「跨档复现 + 权威主体 + 位置/篇幅/专题规模」打分，先按主题聚类去重
-const ZWTX_TOP_WORDS=['中共中央','习近平','国务院','政治局','中央军委','全国人大'];
-const ZWTX_AUTH_WORDS=['中央','国家','部','委','局','署','发布','出台','施行','会议','首次','突破','新高','预警','全国','全球','万亿','亿','增长','同比'];
-function zwtxNorm(s){return String(s||'').replace(/^\[[^\]]*\]\s*/,'').replace(/[\s，。、：:“”"'`《》（）()【】\[\]·—\-]/g,'')}
-function zwtxBigrams(s){const a=[];for(let i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));return new Set(a)}
-function zwtxSim(a,b){const A=zwtxBigrams(a),B=zwtxBigrams(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(g=>{if(B.has(g))n++});return n/Math.min(A.size,B.size)}
-function zwtxTop(items){
+// 央视三档统一打分：全量按「跨档复现 + 权威主体 + 位置/篇幅/专题规模」加权，先按主题聚类去重
+const CCTV_TOP_WORDS=['中共中央','习近平','国务院','政治局','中央军委','全国人大'];
+const CCTV_AUTH_WORDS=['中央','国家','部','委','局','署','发布','出台','施行','会议','首次','突破','新高','预警','全国','全球','万亿','亿','增长','同比'];
+function cctvNorm(s){return String(s||'').replace(/^\[[^\]]*\]\s*/,'').replace(/[\s，。、：:“”"'`《》（）()【】\[\]·—\-]/g,'')}
+function cctvBigrams(s){const a=[];for(let i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));return new Set(a)}
+function cctvSim(a,b){const A=cctvBigrams(a),B=cctvBigrams(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(g=>{if(B.has(g))n++});return n/Math.min(A.size,B.size)}
+function cctvTop(items){
 const clusters=[];
 items.forEach((x,i)=>{
 const t=String(x.t||'').replace(/^\[[^\]]*\]\s*/,'').trim(),c=classify(t+' '+(x.b||''));
 const rec={tag:c.tag,t:t,p:c.plates,_n:c.n,i:i,len:Number(x.len)||0,slot:String(x.slot||String(x.tm||'').slice(0,2)),tm:String(x.tm||'')};
-const key=zwtxNorm(t);
+const key=cctvNorm(t);
 let hit=null;
-for(let j=0;j<clusters.length;j++){if(zwtxSim(key,clusters[j].key)>=0.55){hit=clusters[j];break}}
+for(let j=0;j<clusters.length;j++){if(cctvSim(key,clusters[j].key)>=0.55){hit=clusters[j];break}}
 if(hit)hit.members.push(rec);else clusters.push({key:key,members:[rec]});
 });
 return clusters.map(cl=>{
@@ -194,12 +186,12 @@ const ms=cl.members,slots=new Set(ms.map(m=>m.slot).filter(Boolean));
 const best=ms.reduce((a,b)=>b.t.length>a.t.length?b:a,ms[0]);
 const t=best.t;
 let score=10*slots.size;
-score+=Math.min(25,8*ZWTX_AUTH_WORDS.filter(w=>t.indexOf(w)>=0).length);
+score+=Math.min(25,8*CCTV_AUTH_WORDS.filter(w=>t.indexOf(w)>=0).length);
 const head=Math.min.apply(null,ms.map(m=>m.i));
 score+=head<=3?15:head<=8?10:5;
 score+=Math.min(15,4*ms.length);
 score+=Math.min(10,Math.floor(Math.max.apply(null,ms.map(m=>m.len))/60));
-if(ZWTX_TOP_WORDS.some(w=>t.indexOf(w)>=0))score+=50;
+if(CCTV_TOP_WORDS.some(w=>t.indexOf(w)>=0))score+=50;
 score+=Math.min(50,25*Math.max.apply(null,ms.map(m=>m._n))); // A股板块联动加权
 return Object.assign({},best,{score:score});
 }).sort((a,b)=>b.score-a.score||a.i-b.i);
@@ -214,7 +206,7 @@ function applyCctvData(sources,updated){
   const sig=JSON.stringify(items),upd=src.updated||'';
   if(nd===cur&&sig===JSON.stringify(CCTV_RAW_SIG[k])&&upd===CCTV_UPDATED[k])return;
   // 朝闻天下：全量三档先做重要性排序去重，TOP6 卡片与后续 A 股联动均取重要 TOP20
-  const all=k==='zwtx'?zwtxTop(items).slice(0,20):topsFromEpisode(items);
+  const all=cctvTop(items).slice(0,20);
   CCTV_DATE[k]=nd||cur;CCTV_UPDATED[k]=upd;
   CCTV_RAW_SIG[k]=sig;CCTV_FULL[k]=all;
   SRC_TOPS[k]=all.slice(0,TOP_N[k]||6);
@@ -297,7 +289,7 @@ const d=String(CCTV_DATE[s.key]||'').slice(0,10);
 const upd=String(CCTV_UPDATED[s.key]||'').slice(11,19);
 const badge=d===today?' <b style="color:var(--dn)">最新</b>':'';
 const label=d?(d.slice(5)+(upd?' '+upd+' 更新':' 更新中')):'等待更新';
-const ft=s.key==='zwtx'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">06/07/08 三档全量去重，按重要性与 A 股板块联动加权取 TOP6，条目前显示实际播出分钟（来自完整版播放切片）。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">每日 TOP10，内容有更新自动刷新。<br>与财联社电报对齐展示。</div>':'';
+const ft=s.key==='zwtx'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">06/07/08 三档全量去重，按重要性与 A 股板块联动加权取 TOP6，条目前显示实际播出分钟（来自完整版播放切片）。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">每日 12:00 档全量去重，按同一套重要性与 A 股板块联动加权取 TOP10，条目前显示实际播出分钟。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">19:00 首播档全量去重，按同一套重要性与 A 股板块联动加权取 TOP6，条目前显示实际播出分钟。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>';
 return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(label)}${badge}</span></div><div class="hot">${rows}</div>${ft}</div>`;
 }).join('');
 const clsRows=clsItems.slice(0,10).map((x,i)=>{
@@ -426,7 +418,7 @@ renderSources(CLS_ITEMS);
 renderDaily();
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。卡片展示新闻联播 TOP6、朝闻天下 06/07/08 三档全量去重后 TOP6（按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权，条目前显示实际播出分钟（来自完整版播放切片））、新闻30分 TOP10；共振/板块/风险联动以朝闻天下重要 TOP20 与另两档当日全量条目为样本。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。三档均按同一套逻辑全量去重、按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权输出重要 TOP20（卡片展示新闻联播 TOP6、朝闻天下 TOP6、新闻30分 TOP10），条目前显示来自完整版播放切片的实际播出分钟；共振/板块/风险联动统一以三档重要 TOP20 为样本。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:10/...、:03/:18/...，页面晚约 1 分钟同步）
 function nextSlotMs(){

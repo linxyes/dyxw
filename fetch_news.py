@@ -132,17 +132,6 @@ def fetch_hot(prev):
         return prev
 
 
-def latest_episode(ls):
-    parts = [x for x in ls if re.match(r'^\[', (x.get('title') or ''))]
-    if not parts:
-        return []
-    days = [d for d in (bj_day(x.get('focus_date')) for x in parts) if d]
-    if not days:
-        return parts[:30]
-    mx = max(days)
-    return [x for x in parts if bj_day(x.get('focus_date')) == mx][:30]
-
-
 def parse_len(s):
     """把 '00:01:28' 转为秒数，供前端按时长加权。"""
     try:
@@ -152,11 +141,14 @@ def parse_len(s):
         return 0
 
 
-def zwtx_item(x):
-    """朝闻天下单条分段新闻：剔除整期完整版与「时政要闻」占位，保留打分所需字段。"""
+CCTV_PLACEHOLDERS = {'时政要闻', '国内联播快讯', '国际联播快讯', '国内简讯', '国际简讯'}
+
+
+def cctv_item(x):
+    """央视单条分段新闻：剔除整期完整版与汇总占位条目，保留打分所需字段。"""
     t = clean(x.get('title', ''))
     plain = re.sub(r'^\[[^\]]*\]\s*', '', t).strip()
-    if not t or str(x.get('mode')) == '0' or plain == '时政要闻':
+    if not t or str(x.get('mode')) == '0' or plain in CCTV_PLACEHOLDERS:
         return None
     tm = str(x.get('time') or '')
     return {
@@ -170,14 +162,18 @@ def zwtx_item(x):
     }
 
 
-def zwtx_air_times(raw):
-    """从三档完整版播放切片接口取每条新闻的实际播出分钟（档期起点 + start 毫秒偏移）。"""
+def cctv_air_times(raw):
+    """从完整版播放切片接口取每条新闻的实际播出分钟（档期起点 + start 毫秒偏移）。
+
+    首播/重播各有一份完整版时按 time 升序处理，优先保留首播时间。
+    """
     air = {}
-    for x in raw:
-        if str(x.get('mode')) != '0':
-            continue
+    full = [x for x in raw if str(x.get('mode')) == '0']
+    full.sort(key=lambda x: str(x.get('time') or ''))
+    for x in full:
         title, guid = clean(x.get('title', '')), clean(x.get('guid', ''))
-        m = re.search(r'(\d{2}:\d{2})', title)
+        tm = str(x.get('time') or '')
+        m = re.search(r'(\d{2}:\d{2})', tm) or re.search(r'(\d{2}:\d{2})', title)
         if not guid or not m:
             continue
         try:
@@ -186,14 +182,14 @@ def zwtx_air_times(raw):
             for seg in (j.get('segments') or []):
                 sg, st = clean(seg.get('guid', '')), seg.get('start')
                 if sg and st is not None:
-                    air[sg] = (base + datetime.timedelta(milliseconds=int(st))).strftime('%H:%M')
+                    air.setdefault(sg, (base + datetime.timedelta(milliseconds=int(st))).strftime('%H:%M'))
         except Exception as e:
             print(f'  ! 播放切片获取失败({title}): {e}', file=sys.stderr)
     return air
 
 
-def fetch_zwtx_full(cid):
-    """按北京时间当天分页抓取朝闻天下 06:00/07:00/08:00 三档全量分段新闻。
+def fetch_cctv_full(cid):
+    """按北京时间当天分页抓取央视栏目全量分段新闻，并用播放切片还原实际播出分钟。
 
     接口单页硬上限 100 条，需逐页取到不足 100 为止；当日未开播时回退到最新一期。
     """
@@ -220,11 +216,11 @@ def fetch_zwtx_full(cid):
             bd = max(days)
             raw = by_day(bd.replace('-', ''))
     if not raw:
-        raise RuntimeError('未解析到朝闻天下条目')
-    items = [v for v in (zwtx_item(x) for x in raw) if v]
-    air = zwtx_air_times(raw)
+        raise RuntimeError('未解析到节目条目')
+    items = [v for v in (cctv_item(x) for x in raw) if v]
+    air = cctv_air_times(raw)
     for it in items:
-        it['slot'] = it['tm']  # 所在档期（06:00/07:00/08:00），供跨档复现判断
+        it['slot'] = it['tm']  # 所在档期，供跨档复现判断
         it['tm'] = air.get(it['g'], it['tm'])  # 实际播出分钟，切片失败时回退到档期整点
     items.sort(key=lambda v: (v['slot'], v['tm'], v['id']))
     date = bj_day(raw[0].get('focus_date')) or bd
@@ -245,17 +241,9 @@ def fetch_cctv(prev):
             'updated': old.get('updated', ''),
         }
         try:
-            if key == 'zwtx':
-                date, items = fetch_zwtx_full(cid)
-                if not items:
-                    raise RuntimeError('未解析到节目条目')
-            else:
-                j = get(CCTV_API.format(id=cid, n=60))
-                ep = latest_episode((j.get('data') or {}).get('list') or [])
-                if not ep:
-                    raise RuntimeError('未解析到节目条目')
-                date = bj_day(ep[0].get('focus_date'))
-                items = [{'t': clean(x.get('title', '')), 'b': clean(x.get('brief', ''))[:120]} for x in ep]
+            date, items = fetch_cctv_full(cid)
+            if not items:
+                raise RuntimeError('未解析到节目条目')
             if date != base['date'] or sig(items) != sig(base['items']):
                 base['date'] = date
                 base['items'] = items
