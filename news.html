@@ -96,7 +96,7 @@ h1{font-size:26px;font-weight:800}
 <div class="src" id="hotCard"><div class="src-h"><span class="dot" style="background:var(--cy)"></span><h3>🔥 热点资讯榜</h3><span class="date" id="hotDate">加载中…</span></div><div class="hot hot-grid" id="hotList"></div></div>
 <div class="section-title">跨源共振主题 <span class="en">CROSS-SOURCE RESONANCE · 五源实时归纳</span></div>
 <div class="resonance" id="resonance"></div>
-<div class="section-title">二、利好A股 · 产业/政策方向拆解 <span class="en">SECTOR BREAKDOWN</span></div>
+<div class="section-title">二、利好A股 · 产业/政策方向拆解 <span class="en">SECTOR BREAKDOWN · 权威×时效加权</span></div>
 <div class="sectors" id="sectors"></div>
 <div class="section-title">三、风险清单 + 关键事件日历 <span class="en">RISKS & CALENDAR</span></div>
 <div class="rb-grid">
@@ -118,17 +118,17 @@ const G=id=>document.getElementById(id);
 const SECTOR_RULES=[
  {name:'6G / 卫星互联网',tag:'产业',kw:['6G','卫星互联网','低轨','空间站','星链','北斗','星网','天地一体'],plates:['6G','卫星互联网','通信设备'],chain:'产业链：基站射频 → 光模块 → 卫星制造 → 地面终端 → 运营服务',base:'6G 与卫星互联网政策推进、组网发射密集期。'},
  {name:'商业航天',tag:'产业',kw:['商业航天','海上发射','火箭','发射任务','卫星发射','发射场','运载'],plates:['商业航天','卫星互联网'],chain:'产业链：火箭制造 → 卫星载荷 → 发射服务 → 测控运营',base:'商业航天高密度发射，发射与协同配套增强。'},
- {name:'AI算力 / 半导体',tag:'产业',kw:['AI','算力','超节点','芯片','半导体','光模块','光芯片','GPU','大模型','液冷','数据中心','英伟达','存储芯片','晶圆','量检测'],plates:['AI算力','半导体','光模块'],chain:'产业链：AI超节点 → 光芯片/光模块 → 前道量检测 → 液冷配电',base:'AI 算力建设与半导体设备订单密集落地。'},
- {name:'石油石化 / 油运',tag:'地缘',kw:['原油','油价','油轮','油气','石油','霍尔木兹','炼化','天然气','LNG','输油','加油'],plates:['石油石化','油运','航运'],chain:'影响链：原油价格↑ → 油轮运价↑ → 炼化成本↑',base:'地缘扰动抬升原油供应与运输风险溢价。'},
- {name:'军工 / 自主可控',tag:'地缘',kw:['军工','国防','防卫省','军事','导弹','演习','军演','信创','网络安全','自主可控','量子密码','航母','战机','安保三文件'],plates:['军工','信创','网络安全'],chain:'产业链：主机厂 → 北斗 → 网络安全 → 信创算力',base:'周边安全与国防投入催化，自主可控受关注。'},
+ {name:'AI算力 / 半导体',tag:'产业',kw:['算力','超节点','人工智能','AI芯片','半导体','光模块','光芯片','GPU','大模型','液冷','数据中心','英伟达','存储芯片','晶圆','量检测'],plates:['AI算力','半导体','光模块'],chain:'产业链：AI超节点 → 光芯片/光模块 → 前道量检测 → 液冷配电',base:'AI 算力建设与半导体设备订单密集落地。'},
+ {name:'石油石化 / 油运',tag:'地缘',kw:['油轮','油气','霍尔木兹','阿曼湾','炼化','天然气','LNG','输油','触雷','封锁海峡'],pair:[['原油','供应'],['原油','减产'],['油价','上涨'],['油价','大涨'],['石油','出口']],neg:['EIA','库存','大跌','走低','震荡','下跌'],plates:['石油石化','油运','航运'],chain:'影响链：原油价格↑ → 油轮运价↑ → 炼化成本↑',base:'地缘扰动抬升原油供应与运输风险溢价。'},
+ {name:'军工 / 自主可控',tag:'地缘',kw:['军工','国防','军演','信创','网络安全','自主可控','量子密码','国产大飞机','北斗'],pair:[['解放军','演习'],['中国','军演'],['国防','预算'],['国防','投入'],['军工','订单']],neg:['以色列','伊朗','胡塞','中东','俄乌','乌克兰','特朗普','防卫省','安保三文件'],plates:['军工','信创','网络安全'],chain:'产业链：主机厂 → 北斗 → 网络安全 → 信创算力',base:'国防投入与国产替代催化，自主可控受关注。'},
  {name:'海南自贸 / 免税',tag:'政策',kw:['海南','自贸港','自由贸易港','免税','封关','自贸区'],plates:['海南自贸','免税','港口航运'],chain:'产业链：港口基建 → 免税零售 → 物流 → 文旅',base:'海南自贸港开放定调，关注封关基建与消费业态。'},
  {name:'电力 / 绿色能源',tag:'产业',kw:['用电量','电网','特高压','储能','绿氢','光伏','风电','核电','清洁能源','电力市场','绿电'],plates:['电力','电网','储能'],chain:'产业链：发电 → 特高压 → 储能 → 绿氢',base:'用电需求印证经济活跃度，电网储能绿氢受益。'},
  {name:'机器人 / 智能制造',tag:'产业',kw:['机器人','人形','智能制造','工业母机','新质生产力','高端制造','自动化','数控机床'],plates:['机器人','智能制造','新质生产力'],chain:'产业链：减速器/丝杠 → 伺服电机 → 本体制造 → 系统集成',base:'新质生产力投资较快增长，智能制造产业化加速。'},
- {name:'医药 / 生物',tag:'产业',kw:['疫苗','医药','创新药','生物医药','GSK','医疗','医保','药品','集采','临床'],plates:['医药','创新药','疫苗'],chain:'产业链：创新药 → CXO → 疫苗 → 医疗流通',base:'医药疫苗合作、审批与集采进展影响收入预期。'},
- {name:'消费 / 零售',tag:'政策',kw:['消费','零售','以旧换新','文旅','电商','白酒','家电','餐饮','免税','生猪','菜篮子'],plates:['消费','零售','食品'],chain:'影响链：促消费政策 → 终端零售 → 品牌与渠道',base:'促消费与保供政策推进，终端需求与"菜篮子"保供成为关注点。'},
- {name:'金融 / 地产',tag:'政策',kw:['LPR','利率','降准','降息','银行','地产','房贷','券商','险资','证监会','贷款','息差','退市','面值'],plates:['银行','地产','券商'],chain:'影响链：利率平稳 → 银行息差 → 地产销售',base:'货币政策稳健、LPR 不变，关注地产尾部风险。'},
+ {name:'医药 / 生物',tag:'产业',kw:['疫苗','医药','创新药','生物医药','医疗设备','医疗服务','医保','药品','集采','临床'],plates:['医药','创新药','疫苗'],chain:'产业链：创新药 → CXO → 疫苗 → 医疗流通',base:'医药疫苗合作、审批与集采进展影响收入预期。'},
+ {name:'消费 / 零售',tag:'政策',kw:['以旧换新','促消费','消费券','社零','社会消费品零售','文旅消费','家电下乡','白酒','餐饮','免税','生猪','菜篮子','零售额','消费市场','消费补贴'],pair:[['消费','同比'],['消费','增长'],['消费','政策'],['消费','升级']],neg:['美国消费者','美消费者','美国CPI','美国核心','美国通胀','美通胀','消费者信心','美国零售'],plates:['消费','零售','食品'],chain:'影响链：促消费政策 → 终端零售 → 品牌与渠道',base:'国内促消费与保供政策推进，终端需求与"菜篮子"保供成为关注点。'},
+ {name:'金融 / 地产',tag:'政策',kw:['LPR','降准','降息','银行','地产','房贷','券商','险资','证监会','息差','货币政策','存款利率','信贷投放','房企'],pair:[['贷款','万亿'],['贷款','增长'],['利率','下调']],neg:['美债','美国国债','QDII','美联储'],plates:['银行','地产','券商'],chain:'影响链：利率平稳 → 银行息差 → 地产销售',base:'国内货币政策稳健、LPR 不变，关注地产链与银行息差。'},
  {name:'汽车 / 新能源车',tag:'产业',kw:['汽车','新能源车','整车','自动驾驶','智驾','锂电','充电桩','动力电池','车企'],plates:['汽车','新能源车','锂电'],chain:'产业链：动力电池 → 整车 → 智驾系统 → 充换电',base:'新能源车与智驾渗透率提升，订单与政策催化持续。'},
- {name:'外贸 / 航运',tag:'产业',kw:['外贸','出口','进口','港口','航运','关税','集装箱','一带一路','海关','跨境电商'],plates:['外贸','港口','航运'],chain:'影响链：外需 → 出口订单 → 港口吞吐 → 航运运价',base:'外贸、关税与航运扰动影响出口链与港口吞吐。'},
+ {name:'外贸 / 航运',tag:'产业',kw:['外贸','进出口','港口','航运','关税','集装箱','一带一路','海关','跨境电商','运价','商品车出口'],pair:[['出口','同比'],['出口','增长'],['进口','同比'],['进口','增长']],plates:['外贸','港口','航运'],chain:'影响链：外需 → 出口订单 → 港口吞吐 → 航运运价',base:'外贸、关税与航运扰动影响出口链与港口吞吐。'},
  {name:'量子科技 / 网安',tag:'产业',kw:['量子','后量子','PQC','密码','VPN','天融信','加密'],plates:['量子科技','网络安全'],chain:'产业链：量子密码 → 安全芯片 → 密码应用',base:'后量子密码与网安产品落地，偏题材催化。'},
 ];
 const RISK_TOPICS=[
@@ -154,17 +154,42 @@ const CAL=[
  {d:'滚动',m:'实时',t:'中东局势 / 霍尔木兹海峡通航',imp:'油价与风险偏好核心变量'},
 ];
 const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
+// 风险/负面句不进「利好 A 股」板块榜（仍照常进风险清单）
+const SECTOR_RISK_RE=/面值退市|终止上市|低于1元|退市风险|强制退市|锁定面值|\*ST|ST股|减持|解禁|预减|亏损|业绩下修|下滑|立案调查|行政处罚|罚款|警示函|问询函|误导性陈述|违规|召回|暴雷|债务违约/;
 let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,CLS_MODE='heat',DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},CCTV_FULL={},CCTV_RAW_SIG={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
 CCTV_KEYS.forEach(k=>{CCTV_DATE[k]=DATA.meta[k];CCTV_UPDATED[k]='';SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
 function kwHit(text,kws){return kws.some(k=>text.indexOf(k)>=0)}
+function sectorHit(text,rule){
+if(SECTOR_RISK_RE.test(text))return false;
+if(rule.neg&&rule.neg.some(w=>text.indexOf(w)>=0))return false;
+return kwHit(text,rule.kw)||!!(rule.pair&&rule.pair.some(g=>g.every(w=>text.indexOf(w)>=0)));
+}
 function bjParts(){const d=new Date(Date.now()+8*3600*1000);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()}}
 function isNewsActive(){const d=new Date(Date.now()+8*3600*1000),w=d.getUTCDay(),m=d.getUTCHours()*60+d.getUTCMinutes();return w>=1&&w<=5&&m>=8*60&&m<=15*60+59}
+// 时效衰减：以北京时间小时内差值计，跨天按前一天处理；无时间按 8 小时计
+function ageHours(tm){
+const m=String(tm||'').match(/^(\d{1,2}):(\d{2})/);
+if(!m)return 8;
+let diff=bjParts().min-(+m[1]*60+ +m[2]);
+if(diff<0)diff+=1440;
+return diff/60;
+}
+function timeWeight(tm){const h=ageHours(tm);return h<=1?1.5:h<=3?1.3:h<=6?1.1:h<=12?0.9:h<=24?0.7:0.5}
+// 来源权威：央视 > 财联社加红 > 财联社普通 > 热榜；再乘时效衰减
+const SRC_AUTH={xwlb:1.6,zwtx:1.35,xw30f:1.35,cls:1,hot:0.85};
+function newsWeight(sk,x){
+let w=SRC_AUTH[sk]||1;
+if(sk==='cls')w*=x.lv==='A'?1.35:x.lv==='B'?1.15:1;
+if(sk==='hot'){const r=HOT_ITEMS.indexOf(x);if(r>=0&&r<5)w*=1.2}
+if(CCTV_KEYS.indexOf(sk)>=0&&x.score)w*=1+Math.min(0.3,x.score/300);
+return w*timeWeight(x.tm);
+}
 function classify(text){
 let plates=[],tag='产业',n=0;
 SECTOR_RULES.forEach(r=>{
-if(kwHit(text,r.kw)){n++;r.plates.forEach(p=>{if(plates.indexOf(p)<0&&plates.length<3)plates.push(p)});if(tag==='产业')tag=r.tag}
+if(sectorHit(text,r)){n++;r.plates.forEach(p=>{if(plates.indexOf(p)<0&&plates.length<3)plates.push(p)});if(tag==='产业')tag=r.tag}
 });
 return {n:n,plates:plates.length?plates:['—'],tag:tag};
 }
@@ -234,24 +259,25 @@ const poolMap=new Map();
 DAILY_ITEMS.concat(CLS_ALL).forEach(x=>{if(x&&x.t&&!NEG_RE.test(x.t))poolMap.set(x.t,x)});
 const clsPool=[...poolMap.values()];
 const hotPool=HOT_ITEMS.filter(x=>!NEG_RE.test(x.t||''));
-const tx={
-cls:clsPool.map(x=>(x.t||'')+' '+(x.st||[]).join(' ')+' '+(x.sub||[]).join(' ')),
-xwlb:(CCTV_FULL.xwlb||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
-zwtx:(CCTV_FULL.zwtx||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
-xw30f:(CCTV_FULL.xw30f||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
-hot:hotPool.map(x=>(x.t||'')+' '+(x.b||'')+' '+(x.st||[]).join(' ')),
-};
+// 仅用标题原文做板块判定，避免标签自证；每条新闻按「来源权威 × 时效衰减」计权
+const tx={};
+tx.cls=clsPool.map(x=>({t:x.t||'',w:newsWeight('cls',x)}));
+tx.hot=hotPool.map(x=>({t:x.t||'',w:newsWeight('hot',x)}));
+CCTV_KEYS.forEach(sk=>{tx[sk]=(CCTV_FULL[sk]||[]).map(x=>({t:x.t||'',w:newsWeight(sk,x)}))});
 const sectors=[],resonance=[];
 SECTOR_RULES.forEach(rule=>{
 const src={},titles=[];
+let weighted=0;
 SRC_KEYS.forEach(sk=>{
 let n=0;
-(tx[sk]||[]).forEach((s,i)=>{if(kwHit(s,rule.kw)){n++;if(sk==='cls'&&titles.length<3)titles.push(String(clsPool[i].t||'').slice(0,42))}});
+(tx[sk]||[]).forEach(o=>{
+if(sectorHit(o.t,rule)){n++;weighted+=o.w;if(sk==='cls'&&titles.length<3)titles.push(o.t.slice(0,42))}
+});
 src[sk]=n;
 });
 const total=SRC_KEYS.reduce((a,sk)=>a+src[sk],0);
 if(!total)return;
-const nsrc=SRC_KEYS.filter(sk=>src[sk]>0).length,score=total+nsrc*2;
+const nsrc=SRC_KEYS.filter(sk=>src[sk]>0).length,score=Math.round((weighted+nsrc*1.5)*10)/10;
 const heat=score>=10?'强':score>=6?'中强':score>=3?'中':'观察';
 let desc=rule.base+' 最新命中：'+SRC_KEYS.filter(sk=>src[sk]>0).map(sk=>SRC_NAMES[sk]+src[sk]+'条').join('、');
 if(titles.length)desc+='；财联社相关：'+titles.join(' / ');
@@ -426,7 +452,7 @@ G('fetchTime').textContent='正在加载快照…';
 renderSources(CLS_ITEMS);
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。三档均按同一套逻辑全量去重、按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权输出重要 TOP20（卡片展示新闻联播 TOP6、朝闻天下 TOP6、新闻30分 TOP10），条目前显示来自完整版播放切片的实际播出分钟；共振/板块/风险联动统一以三档重要 TOP20 为样本。财联社电报合并为单一模块，默认按官方阅读数、分享数与加红级别加权全天累计展示 TOP20（跨天重置），可切换按时间查看最新 10 条（A/B 级加红）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。三档均按同一套逻辑全量去重、按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权输出重要 TOP20（卡片展示新闻联播 TOP6、朝闻天下 TOP6、新闻30分 TOP10），条目前显示来自完整版播放切片的实际播出分钟；共振/板块/风险联动统一以三档重要 TOP20 为样本。财联社电报合并为单一模块，默认按官方阅读数、分享数与加红级别加权全天累计展示 TOP10（跨天重置），可切换按时间查看最新 10 条（A/B 级加红）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；板块榜仅用标题原文按「主体+动作」共现判定，排除退市/减持/处罚等风险句与海外误报，并按来源权威（央视＞财联社加红＞热榜）×时效衰减加权；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:10/...、:03/:18/...，页面晚约 1 分钟同步）
 function nextSlotMs(){
