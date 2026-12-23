@@ -150,7 +150,7 @@ const CAL=[
  {d:'滚动',m:'实时',t:'中东局势 / 霍尔木兹海峡通航',imp:'油价与风险偏好核心变量'},
 ];
 const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
-let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},CCTV_FULL={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
+let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},CCTV_FULL={},CCTV_RAW_SIG={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
 CCTV_KEYS.forEach(k=>{CCTV_DATE[k]=DATA.meta[k];CCTV_UPDATED[k]='';SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
@@ -172,6 +172,37 @@ return {tag:c.tag,t:t,p:c.plates,_n:c.n};
 }).filter(x=>x.t).sort((a,b)=>b._n-a._n);
 return all;
 }
+// 朝闻天下 TOP6：三档全量按「跨档复现 + 权威主体 + 位置/篇幅/专题规模」打分，先按主题聚类去重
+const ZWTX_TOP_WORDS=['中共中央','习近平','国务院','政治局','中央军委','全国人大'];
+const ZWTX_AUTH_WORDS=['中央','国家','部','委','局','署','发布','出台','施行','会议','首次','突破','新高','预警','全国','全球','万亿','亿','增长','同比'];
+function zwtxNorm(s){return String(s||'').replace(/^\[[^\]]*\]\s*/,'').replace(/[\s，。、：:“”"'`《》（）()【】\[\]·—\-]/g,'')}
+function zwtxBigrams(s){const a=[];for(let i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));return new Set(a)}
+function zwtxSim(a,b){const A=zwtxBigrams(a),B=zwtxBigrams(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(g=>{if(B.has(g))n++});return n/Math.min(A.size,B.size)}
+function zwtxTop(items){
+const clusters=[];
+items.forEach((x,i)=>{
+const t=String(x.t||'').trim(),c=classify(t+' '+(x.b||''));
+const rec={tag:c.tag,t:t,p:c.plates,_n:c.n,i:i,len:Number(x.len)||0,slot:String(x.tm||'').slice(0,2)};
+const key=zwtxNorm(t);
+let hit=null;
+for(let j=0;j<clusters.length;j++){if(zwtxSim(key,clusters[j].key)>=0.55){hit=clusters[j];break}}
+if(hit)hit.members.push(rec);else clusters.push({key:key,members:[rec]});
+});
+return clusters.map(cl=>{
+const ms=cl.members,slots=new Set(ms.map(m=>m.slot).filter(Boolean));
+const best=ms.reduce((a,b)=>b.t.length>a.t.length?b:a,ms[0]);
+const t=best.t;
+let score=10*slots.size;
+score+=Math.min(25,8*ZWTX_AUTH_WORDS.filter(w=>t.indexOf(w)>=0).length);
+const head=Math.min.apply(null,ms.map(m=>m.i));
+score+=head<=3?15:head<=8?10:5;
+score+=Math.min(15,4*ms.length);
+score+=Math.min(10,Math.floor(Math.max.apply(null,ms.map(m=>m.len))/60));
+if(ZWTX_TOP_WORDS.some(w=>t.indexOf(w)>=0))score+=50;
+score+=Math.min(8,2*Math.max.apply(null,ms.map(m=>m._n)));
+return Object.assign({},best,{score:score});
+}).sort((a,b)=>b.score-a.score||a.i-b.i);
+}
 function applyCctvData(sources,updated){
  let changed=false;
  CCTV_KEYS.forEach(k=>{
@@ -179,23 +210,23 @@ function applyCctvData(sources,updated){
   const items=(src.items||[]).filter(x=>x&&x.t);if(!items.length)return;
   const cur=String(CCTV_DATE[k]||'').slice(0,10),nd=String(src.date||'').slice(0,10);
   if(nd&&cur&&cur>nd)return;
-  const all=topsFromEpisode(items),sig=JSON.stringify(all),upd=src.updated||'';
-  if(nd===cur&&sig===JSON.stringify(CCTV_FULL[k])&&upd===CCTV_UPDATED[k])return;
+  const all=topsFromEpisode(items),sig=JSON.stringify(items),upd=src.updated||'';
+  if(nd===cur&&sig===JSON.stringify(CCTV_RAW_SIG[k])&&upd===CCTV_UPDATED[k])return;
   CCTV_DATE[k]=nd||cur;CCTV_UPDATED[k]=upd;
-  CCTV_FULL[k]=all;
-  SRC_TOPS[k]=all.slice(0,TOP_N[k]||6);
+  CCTV_RAW_SIG[k]=sig;CCTV_FULL[k]=all;
+  SRC_TOPS[k]=(k==='zwtx'?zwtxTop(items):all).slice(0,TOP_N[k]||6);
   changed=true;
  });
  if(changed&&updated)LAST_FETCH=updated;
  return changed;
 }
 function saveCctvCache(){
- try{localStorage.setItem(CCTV_CACHE,JSON.stringify({u:LAST_FETCH,d:CCTV_DATE,up:CCTV_UPDATED,f:CCTV_FULL}))}catch(e){}
+ try{localStorage.setItem(CCTV_CACHE,JSON.stringify({u:LAST_FETCH,d:CCTV_DATE,up:CCTV_UPDATED,f:CCTV_FULL,t:SRC_TOPS,s:CCTV_RAW_SIG}))}catch(e){}
 }
 function loadCctvCache(){
  try{
   const j=JSON.parse(localStorage.getItem(CCTV_CACHE)||'null');if(!j||!j.f)return false;
-  CCTV_KEYS.forEach(k=>{if(j.d&&j.d[k]>=CCTV_DATE[k]&&j.f[k]&&j.f[k].length){CCTV_DATE[k]=j.d[k];CCTV_FULL[k]=j.f[k];SRC_TOPS[k]=j.f[k].slice(0,TOP_N[k]||6);if(j.up)CCTV_UPDATED[k]=j.up[k]}});
+  CCTV_KEYS.forEach(k=>{if(j.d&&j.d[k]>=CCTV_DATE[k]&&j.f[k]&&j.f[k].length){CCTV_DATE[k]=j.d[k];CCTV_FULL[k]=j.f[k];CCTV_RAW_SIG[k]=j.s&&j.s[k]||'';SRC_TOPS[k]=(j.t&&j.t[k]?j.t[k]:j.f[k]).slice(0,TOP_N[k]||6);if(j.up)CCTV_UPDATED[k]=j.up[k]}});
   if(j.u>LAST_FETCH)LAST_FETCH=j.u;
   return true;
  }catch(e){}return false;
@@ -391,7 +422,7 @@ renderSources(CLS_ITEMS);
 renderDaily();
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。卡片展示新闻联播/朝闻天下 TOP6、新闻30分 TOP10，共振/板块/风险按三档当日全量条目统计。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。卡片展示新闻联播 TOP6、朝闻天下 06/07/08 三档全量去重后 TOP6（按跨档复现、权威主体、位置与篇幅加权）、新闻30分 TOP10，共振/板块/风险按三档当日全量条目统计。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:10/...、:03/:18/...，页面晚约 1 分钟同步）
 function nextSlotMs(){

@@ -19,6 +19,7 @@ HOT_PARAMS = 'app=cailianpress&os=android&sv=862'
 HOT_SIGN = hashlib.md5(hashlib.sha1(HOT_PARAMS.encode()).hexdigest().encode()).hexdigest()
 HOT_URL = f'https://api3.cls.cn/v1/hot_list?{HOT_PARAMS}&sign={HOT_SIGN}'
 CCTV_API = 'https://api.cntv.cn/NewVideo/getVideoListByColumn?id={id}&n={n}&sort=desc&p=1&mode=2&serviceId=tvcctv'
+CCTV_API_BY_DAY = 'https://api.cntv.cn/NewVideo/getVideoListByColumn?id={id}&n=100&sort=desc&p={p}&bd={bd}&mode=2&serviceId=tvcctv'
 CCTV_COLUMNS = {
     'xwlb': ('TOPC1451528971114112', '新闻联播'),
     'zwtx': ('TOPC1451558496100826', '朝闻天下'),
@@ -141,6 +142,67 @@ def latest_episode(ls):
     return [x for x in parts if bj_day(x.get('focus_date')) == mx][:30]
 
 
+def parse_len(s):
+    """把 '00:01:28' 转为秒数，供前端按时长加权。"""
+    try:
+        p = [int(v) for v in str(s or '0').split(':')]
+        return p[0] * 3600 + p[1] * 60 + p[2] if len(p) == 3 else 0
+    except Exception:
+        return 0
+
+
+def zwtx_item(x):
+    """朝闻天下单条分段新闻：剔除整期完整版与「时政要闻」占位，保留打分所需字段。"""
+    t = clean(x.get('title', ''))
+    plain = re.sub(r'^\[[^\]]*\]\s*', '', t).strip()
+    if not t or str(x.get('mode')) == '0' or plain == '时政要闻':
+        return None
+    tm = str(x.get('time') or '')
+    return {
+        't': t,
+        'b': clean(x.get('brief', ''))[:120],
+        'tm': tm[11:16] if len(tm) >= 16 else '',
+        'len': parse_len(x.get('length')),
+        'url': clean(x.get('url', '')),
+        'id': clean(x.get('id', '')),
+    }
+
+
+def fetch_zwtx_full(cid):
+    """按北京时间当天分页抓取朝闻天下 06:00/07:00/08:00 三档全量分段新闻。
+
+    接口单页硬上限 100 条，需逐页取到不足 100 为止；当日未开播时回退到最新一期。
+    """
+    def by_day(bd):
+        out, p = [], 1
+        while p <= 10:
+            j = get(CCTV_API_BY_DAY.format(id=cid, bd=bd, p=p))
+            lst = (j.get('data') or {}).get('list') or []
+            if not lst:
+                break
+            out.extend(lst)
+            if len(lst) < 100:
+                break
+            p += 1
+        return out
+
+    today = datetime.datetime.now(BJ).strftime('%Y%m%d')
+    raw = by_day(today)
+    bd = today
+    if not raw:
+        j = get(CCTV_API.format(id=cid, n=100))
+        days = [d for d in (bj_day(x.get('focus_date')) for x in ((j.get('data') or {}).get('list') or [])) if d]
+        if days:
+            bd = max(days)
+            raw = by_day(bd.replace('-', ''))
+    if not raw:
+        raise RuntimeError('未解析到朝闻天下条目')
+    items = [v for v in (zwtx_item(x) for x in raw) if v]
+    items.sort(key=lambda v: (v['tm'], v['id']))
+    date = bj_day(raw[0].get('focus_date')) or bd
+    return date, items
+
+
 def fetch_cctv(prev):
     """每轮全量抓取三档；仅当内容有变化才刷新 updated，否则保留旧值。"""
     out = {}
@@ -153,12 +215,17 @@ def fetch_cctv(prev):
             'updated': old.get('updated', ''),
         }
         try:
-            j = get(CCTV_API.format(id=cid, n=60))
-            ep = latest_episode((j.get('data') or {}).get('list') or [])
-            if not ep:
-                raise RuntimeError('未解析到节目条目')
-            date = bj_day(ep[0].get('focus_date'))
-            items = [{'t': clean(x.get('title', '')), 'b': clean(x.get('brief', ''))[:120]} for x in ep]
+            if key == 'zwtx':
+                date, items = fetch_zwtx_full(cid)
+                if not items:
+                    raise RuntimeError('未解析到节目条目')
+            else:
+                j = get(CCTV_API.format(id=cid, n=60))
+                ep = latest_episode((j.get('data') or {}).get('list') or [])
+                if not ep:
+                    raise RuntimeError('未解析到节目条目')
+                date = bj_day(ep[0].get('focus_date'))
+                items = [{'t': clean(x.get('title', '')), 'b': clean(x.get('brief', ''))[:120]} for x in ep]
             if date != base['date'] or sig(items) != sig(base['items']):
                 base['date'] = date
                 base['items'] = items
