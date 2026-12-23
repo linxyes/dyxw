@@ -68,18 +68,21 @@ def fetch_cls():
     roll = (j.get('data') or {}).get('roll_data') or []
     items = []
     for x in roll:
-        if not x.get('title'):
+        if not (x.get('title') or x.get('brief')):
             continue
         ct = x.get('ctime', 0)
+        title = clean(x.get('title') or '')
+        brief = clean(x.get('brief') or '')
+        lead = re.sub(r'^财联社\d{1,2}月\d{1,2}日电[，,]\s*', '', brief)
         items.append({
             'tm': datetime.datetime.fromtimestamp(ct, BJ).strftime('%H:%M:%S') if ct else '',
             'lv': x.get('level', ''),
-            't': clean(x.get('title', '')),
+            't': title or lead[:120],
             'st': [s.get('name') for s in (x.get('stock_list') or [])][:3],
-            'b': clean(x.get('brief') or '')[:220],
+            'b': brief[:220] if title else '',
             'sub': [s.get('subject_name') for s in (x.get('subjects') or []) if s.get('subject_name')],
         })
-    return items[:10]
+    return items[:20]
 
 
 def fetch_hot(prev):
@@ -123,7 +126,7 @@ def fetch_cctv(prev):
     """每轮全量抓取三档；仅当内容有变化才刷新 updated，否则保留旧值。"""
     out = {}
     for key, (cid, name) in CCTV_COLUMNS.items():
-        old = prev.get(key) or {}
+        old = (prev.get(key) or {}) if isinstance(prev, dict) else {}
         base = {
             'name': name,
             'date': old.get('date', ''),
@@ -169,8 +172,9 @@ def main():
     ts = stamp()
     print('抓取财联社电报…')
     cls_all = fetch_cls()
-    cls_red = [x for x in cls_all if x.get('lv') in ('A', 'B')]
-    print(f'  全量 {len(cls_all)} 条，加红 {len(cls_red)} 条')
+    cls_show = cls_all[:10]
+    cls_red = sum(1 for x in cls_show if x.get('lv') in ('A', 'B'))
+    print(f'  全量 {len(cls_all)} 条，页面展示 {len(cls_show)} 条（加红 {cls_red} 条）')
     if not cls_all:
         raise RuntimeError('财联社快照为空，中止写入以保留旧快照')
 
@@ -188,7 +192,7 @@ def main():
     hot_old = load_previous('cls_hot.json')
     write_json('cls_latest.json', {
         'updated': ts if sig(cls_all) != sig(cls_old.get('all_items')) else (cls_old.get('updated') or ts),
-        'items': cls_red, 'all_items': cls_all,
+        'items': cls_show, 'all_items': cls_all,
     })
     write_json('cls_hot.json', {
         'updated': ts if sig(hot) != sig(hot_old.get('items')) else (hot_old.get('updated') or ts),
