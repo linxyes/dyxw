@@ -9,6 +9,11 @@
 - cls_latest.json.items：仅 A/B 级加红电报（展示层）
 - cls_latest.json.all_items：全量电报（分析层）
 - cls_hot.json：财联社热点资讯榜 TOP20（带阅读量，分析层 + 热榜模块）
+
+央视三档口径（北京时间分钟）：
+- 朝闻天下 06:00–09:30、新闻30分 12:00–13:30、新闻联播 19:00–20:30
+- 窗口内抓取，内容有变化才刷新该档 updated；窗口结束后 locked=True，不再抓取
+- updated 为该档最后一次内容更新的实际抓取时间，供前端直接展示
 """
 import hashlib
 import json
@@ -26,16 +31,22 @@ HOT_PARAMS = 'app=cailianpress&os=android&sv=862'
 HOT_SIGN = hashlib.md5(hashlib.sha1(HOT_PARAMS.encode()).hexdigest().encode()).hexdigest()
 HOT_URL = f'https://api3.cls.cn/v1/hot_list?{HOT_PARAMS}&sign={HOT_SIGN}'
 CCTV_API = 'https://api.cntv.cn/NewVideo/getVideoListByColumn?id={id}&n={n}&sort=desc&p=1&mode=2&serviceId=tvcctv'
+# key -> (栏目 ID, 名称, 开始分钟, 定稿分钟)
 CCTV_COLUMNS = {
-    'xwlb': ('TOPC1451528971114112', '新闻联播'),
-    'zwtx': ('TOPC1451558496100826', '朝闻天下'),
-    'xw30f': ('TOPC1451559097947700', '新闻30分'),
+    'xwlb': ('TOPC1451528971114112', '新闻联播', 19 * 60, 20 * 60 + 30),
+    'zwtx': ('TOPC1451558496100826', '朝闻天下', 6 * 60, 9 * 60 + 30),
+    'xw30f': ('TOPC1451559097947700', '新闻30分', 12 * 60, 13 * 60 + 30),
 }
 BJ = datetime.timezone(datetime.timedelta(hours=8))
 
 
 def stamp():
     return datetime.datetime.now(BJ).strftime('%Y-%m-%d %H:%M:%S')
+
+
+def bj_now():
+    now = datetime.datetime.now(BJ)
+    return now.strftime('%Y-%m-%d'), now.hour * 60 + now.minute
 
 
 def get(url, referer=None, timeout=20):
@@ -125,27 +136,56 @@ def latest_episode(ls):
     return [x for x in parts if bj_day(x.get('focus_date')) == mx][:30]
 
 
+def items_sig(items):
+    return hashlib.md5(json.dumps(items, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
 def fetch_cctv(prev):
+    """按各档完结窗口抓取，记录最后实际更新时间与定稿状态。"""
+    today, now_min = bj_now()
     out = {}
-    for key, (cid, name) in CCTV_COLUMNS.items():
+    for key, (cid, name, start, done) in CCTV_COLUMNS.items():
+        old = prev.get(key) or {}
+        base = {
+            'name': name,
+            'date': old.get('date', ''),
+            'items': old.get('items', []),
+            'updated': old.get('updated', ''),
+            'locked': bool(old.get('locked', False)),
+        }
+        # 当日档期尚未开始，或当日已定稿：直接沿用旧快照，不发请求
+        if now_min < start:
+            out[key] = base
+            print(f'  {name}: 未到档期（{start//60:02d}:{start%60:02d} 开始），沿用旧快照')
+            continue
+        if now_min >= done and base['date'] == today and base['locked']:
+            out[key] = base
+            print(f'  {name}: 已定稿（{base["updated"]}），跳过抓取')
+            continue
         try:
             j = get(CCTV_API.format(id=cid, n=60))
             ep = latest_episode((j.get('data') or {}).get('list') or [])
             if not ep:
                 raise RuntimeError('未解析到节目条目')
-            out[key] = {
-                'name': name,
-                'date': bj_day(ep[0].get('focus_date')),
-                'items': [{'t': clean(x.get('title', '')), 'b': clean(x.get('brief', ''))[:120]} for x in ep],
-            }
+            date = bj_day(ep[0].get('focus_date'))
+            items = [{'t': clean(x.get('title', '')), 'b': clean(x.get('brief', ''))[:120]} for x in ep]
+            if date != today:
+                # 接口仍停留在上一期：不覆盖当日已有快照，也不刷新更新时间
+                raise RuntimeError(f'接口最新日期 {date} 非当日 {today}')
+            changed = (date != base['date']) or (items_sig(items) != items_sig(base['items']))
+            if changed:
+                base['date'] = date
+                base['items'] = items
+                base['updated'] = stamp()
+            base['locked'] = now_min >= done
+            if not base['updated']:
+                base['updated'] = stamp()
+            out[key] = base
+            print(f'  {name}: {len(items)} 条 ({date}) | 更新 {base["updated"]}'
+                  + (' | 🔒 已定稿' if base['locked'] else ''))
         except Exception as e:
-            old = prev.get(key) or {}
-            print(f'  ! 央视 {name} 抓取失败: {e}；保留旧快照', file=sys.stderr)
-            out[key] = {
-                'name': name,
-                'date': old.get('date', ''),
-                'items': old.get('items', []),
-            }
+            print(f'  ! 央视 {name} 抓取失败/尚未更新: {e}；保留旧快照', file=sys.stderr)
+            out[key] = base
     return out
 
 
@@ -172,7 +212,7 @@ def main():
     print('抓取央视三档…')
     cctv = fetch_cctv(load_previous('cctv_latest.json', 'sources'))
     for k, v in cctv.items():
-        print(f"  {v['name']}: {len(v['items'])} 条 ({v['date']})")
+        print(f"  汇总 {v['name']}: {len(v['items'])} 条 ({v['date']}) updated={v['updated']} locked={v['locked']}")
     if not any(v['items'] for v in cctv.values()):
         raise RuntimeError('央视三档均无有效条目，中止写入以保留旧快照')
 
