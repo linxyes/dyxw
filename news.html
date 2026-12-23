@@ -85,15 +85,13 @@ h1{font-size:26px;font-weight:800}
 <body>
 <header>
   <div><h1>📰 A股多源新闻热点简报</h1>
-  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 · 财联社热榜 ｜ 央视三档 TOP6 · 电报最近 10 条 / 当日热度 TOP / 热榜 TOP10 · 共振 · 风险日历</div>
+  <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 · 财联社热榜 ｜ 央视三档 TOP6/10 · 财联社电报（热度 TOP20 / 最新 10 条切换）· 热榜 TOP10 · 共振 · 风险日历</div>
   <div class="auto-hint" id="autoHint">自动刷新：--</div></div>
   <div class="spacer"></div>
   <div class="stamp"><div>数据抓取 <b id="fetchTime">--</b></div><div>北京时间 <b id="clock">--:--:--</b></div></div>
 </header>
 <div class="section-title">一、各源 TOP 热点 <span class="en">TOP HOTSPOTS</span></div>
 <div class="grid2" id="sourceGrid"></div>
-<div class="section-title">当日热度 TOP <span class="en">DAILY TOP NEWS · 阅读 / 分享 / 加红加权</span></div>
-<div class="src" id="dailyCard"><div class="src-h"><span class="dot" style="background:var(--up)"></span><h3>📌 当日热度 TOP</h3><span class="date" id="dailyDate">加载中…</span></div><div class="hot" id="dailyList" style="max-height:420px;overflow-y:auto"></div><div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">按财联社官方阅读数、分享数与加红级别加权排序，全天累计去重取 TOP30，展示前 20 条；与时间顺序无关。</div></div>
 <div class="section-title">财联社热榜 TOP10 <span class="en">HOT LIST · 阅读热度</span></div>
 <div class="src" id="hotCard"><div class="src-h"><span class="dot" style="background:var(--cy)"></span><h3>🔥 热点资讯榜</h3><span class="date" id="hotDate">加载中…</span></div><div class="hot hot-grid" id="hotList"></div></div>
 <div class="section-title">跨源共振主题 <span class="en">CROSS-SOURCE RESONANCE · 五源实时归纳</span></div>
@@ -156,7 +154,7 @@ const CAL=[
  {d:'滚动',m:'实时',t:'中东局势 / 霍尔木兹海峡通航',imp:'油价与风险偏好核心变量'},
 ];
 const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
-let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},CCTV_FULL={},CCTV_RAW_SIG={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
+let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,CLS_MODE='heat',DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},CCTV_FULL={},CCTV_RAW_SIG={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
 CCTV_KEYS.forEach(k=>{CCTV_DATE[k]=DATA.meta[k];CCTV_UPDATED[k]='';SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
@@ -304,24 +302,23 @@ const label=d?(d.slice(5)+(upd?' '+upd+' 更新':' 更新中')):'等待更新';
 const ft=s.key==='zwtx'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">06/07/08 三档全量去重，按重要性与 A 股板块联动加权取 TOP6，条目前显示实际播出分钟（来自完整版播放切片）。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':s.key==='xw30f'?'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">每日 12:00 档全量去重，按同一套重要性与 A 股板块联动加权取 TOP10，条目前显示实际播出分钟。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>':'<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">19:00 首播档全量去重，按同一套重要性与 A 股板块联动加权取 TOP6，条目前显示实际播出分钟。<br>后续共振 / 板块 / 风险联动以重要 TOP20 为样本。</div>';
 return `<div class="src"><div class="src-h"><span class="dot" style="background:${s.color}"></span><h3>${SRC_NAMES[s.key]}</h3><span class="date">${esc(label)}${badge}</span></div><div class="hot">${rows}</div>${ft}</div>`;
 }).join('');
-const clsRows=clsItems.slice(0,10).map((x,i)=>{
-const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(' · ');
-const red=x.lv==='A'?'重磅':x.lv==='B'?'加红':'';
-return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t ${red?'red':''}"><span class="tag ${red?'policy':'ind'}">${red}</span>${esc(x.t)}</div><div class="hot-meta"><span class="tm">${esc(x.tm)}</span>${st}</div></div></div>`;
-}).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'当前暂无电报':'快照加载中…'}</div></div>`;
-html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报 · 最近 10 条</h3></div><div class="hot">${clsRows}</div>
-<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">展示最近 10 条电报（A/B 级加红）· 共振/板块/风险仍计入全量 20 条电报与热榜。<br>工作日 08:00–15:59 每 7 分钟同步，其余时段每 15 分钟。</div></div>`;
+const hBtn=CLS_MODE==='heat'?'style="background:var(--acc);color:#fff"':'',tBtn=CLS_MODE==='time'?'style="background:var(--acc);color:#fff"':'';
+html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报</h3><span style="margin-left:auto;display:flex;gap:5px"><button class="btn" ${hBtn} onclick="CLS_MODE='heat';renderClsCard()">热度 TOP20</button><button class="btn" ${tBtn} onclick="CLS_MODE='time';renderClsCard()">最新 10 条</button></span><span class="date" id="clsDate" style="margin-left:0">加载中…</span></div><div class="hot" id="clsList" style="max-height:420px;overflow-y:auto"></div>
+<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">按官方阅读数、分享数与加红级别加权全天累计取 TOP20，可切换按时间查看最新 10 条（A/B 级加红）· 共振/板块/风险仍计入全量 20 条电报与热榜。<br>工作日 08:00–15:59 每 7 分钟同步，其余时段每 15 分钟。</div></div>`;
 G('sourceGrid').innerHTML=html;
+renderClsCard();
 }
-function renderDaily(){
-const rows=DAILY_ITEMS.slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,20).map((x,i)=>{
+function renderClsCard(){
+const isHeat=CLS_MODE==='heat';
+const src=isHeat?DAILY_ITEMS.slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,20):CLS_ITEMS.slice(0,10);
+const rows=src.map((x,i)=>{
 const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(' · ');
 const red=x.lv==='A'?'重磅':x.lv==='B'?'加红':'';
-const heat=x.read?fmtNum(x.read)+' 阅读':'';
+const heat=isHeat&&x.read?fmtNum(x.read)+' 阅读':'';
 return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t ${red?'red':''}"><span class="tag ${red?'policy':'ind'}">${red}</span>${esc(x.t)}</div><div class="hot-meta"><span class="tm">${esc(x.tm)}</span>${heat?`<span class="tm">${heat}</span>`:''}${st}</div></div></div>`;
-}).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'当日暂无电报热度数据':'快照加载中…'}</div></div>`;
-G('dailyList').innerHTML=rows;
-G('dailyDate').textContent=(DAILY_UPDATED?DAILY_UPDATED.slice(5,16)+' 更新':(DAILY_ITEMS.length?DAILY_ITEMS.length+' 条':'加载中…'));
+}).join('')||`<div class="hot-row"><div class="hot-meta" style="padding:5px 0">${HAS_SNAPSHOT?'当前暂无电报':'快照加载中…'}</div></div>`;
+const el=G('clsList');if(el)el.innerHTML=rows;
+const d=G('clsDate');if(d)d.textContent=(DAILY_UPDATED?DAILY_UPDATED.slice(5,16)+' 更新':(DAILY_ITEMS.length?DAILY_ITEMS.length+' 条':'加载中…'));
 }
 function fmtNum(n){const v=Number(n)||0;return v>=10000?(v/10000).toFixed(1)+'万':String(v)}
 function renderHot(){
@@ -403,10 +400,10 @@ if(!items.length&&!changed)throw new Error('no fresh data');
 HAS_SNAPSHOT=true;
 if(jc&&jc.updated)LAST_FETCH=jc.updated;
 if(jv&&jv.sources)saveCctvCache();
-if(changed){renderSources(CLS_ITEMS);renderDaily();renderHot();refreshAnalysis()}
+if(changed){renderSources(CLS_ITEMS);renderHot();refreshAnalysis()}
 G('fetchTime').textContent=(LAST_FETCH||'--')+'（已同步）';
 }catch(e){
-if(!HAS_SNAPSHOT){G('fetchTime').textContent='快照暂不可用';renderSources(CLS_ITEMS);renderDaily();renderHot();refreshAnalysis()}
+if(!HAS_SNAPSHOT){G('fetchTime').textContent='快照暂不可用';renderSources(CLS_ITEMS);renderHot();refreshAnalysis()}
 }
 finally{AUTO_BUSY=false}
 }
@@ -427,10 +424,9 @@ const hadCache=loadCctvCache();
 if(!hadCache)saveCctvCache();
 G('fetchTime').textContent='正在加载快照…';
 renderSources(CLS_ITEMS);
-renderDaily();
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。三档均按同一套逻辑全量去重、按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权输出重要 TOP20（卡片展示新闻联播 TOP6、朝闻天下 TOP6、新闻30分 TOP10），条目前显示来自完整版播放切片的实际播出分钟；共振/板块/风险联动统一以三档重要 TOP20 为样本。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。三档均按同一套逻辑全量去重、按跨档复现、权威主体、位置、篇幅与 A 股板块联动加权输出重要 TOP20（卡片展示新闻联播 TOP6、朝闻天下 TOP6、新闻30分 TOP10），条目前显示来自完整版播放切片的实际播出分钟；共振/板块/风险联动统一以三档重要 TOP20 为样本。财联社电报合并为单一模块，默认按官方阅读数、分享数与加红级别加权全天累计展示 TOP20（跨天重置），可切换按时间查看最新 10 条（A/B 级加红）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:10/...、:03/:18/...，页面晚约 1 分钟同步）
 function nextSlotMs(){
