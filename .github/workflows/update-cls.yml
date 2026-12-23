@@ -6,13 +6,13 @@ on:
     - cron: '*/5 0-7 * * *'
     # 全天每 15 分钟保底唤醒（循环内按活跃/非活跃自动降为 5 / 15 分钟粒度）
     - cron: '*/15 * * * *'
-  # 手动即时抓取：任意时间可用
+  # 手动触发：立即启动长循环（与定时触发共用同一循环，由 concurrency 接管）
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# 同一时刻只保留一个循环：新运行接管旧循环
+# 同一时刻只保留一个循环：新运行接管旧循环；单次循环覆盖整个交易时段，扛住 cron 调度延迟
 concurrency:
   group: news-fetch
   cancel-in-progress: true
@@ -20,15 +20,13 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: 抓取快照
-        env:
-          EVENT: ${{ github.event_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -44,14 +42,13 @@ jobs:
               echo "抓取失败，保留旧快照"
             fi
           }
-          # 手动触发：抓一次即结束
-          if [ "$EVENT" = "workflow_dispatch" ]; then fetch_once; exit 0; fi
+          # 定时 / 手动触发均进入同一长循环：首次立即抓取，之后按 5 / 15 分钟节奏
           gap() {
             local hm
             hm=$((10#$(TZ=Asia/Shanghai date +%H%M)))
             if [ "$hm" -ge 800 ] && [ "$hm" -le 1555 ]; then echo 300; else echo 900; fi
           }
-          END=$(( $(date +%s) + 3300 ))
+          END=$(( $(date +%s) + 19800 ))
           while [ "$(date +%s)" -lt "$END" ]; do
             T0=$(date +%s)
             fetch_once
