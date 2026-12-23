@@ -63,6 +63,17 @@ def load_previous(fn, key=None):
         return [] if key else {}
 
 
+def heat_score(x):
+    """财联社官方热度加权：阅读数（500 分桶降噪）+ 分享/评论 + 加红/置顶/推送。"""
+    lv = x.get('lv')
+    return (int(x.get('read') or 0)
+            + int(x.get('share') or 0) * 60
+            + int(x.get('cmt') or 0) * 200
+            + (40000 if lv == 'A' else 15000 if lv == 'B' else 0)
+            + (8000 if x.get('top') else 0)
+            + (5000 if x.get('jp') else 0))
+
+
 def fetch_cls():
     j = get(CLS_URL, 'https://www.cls.cn/telegraph')
     roll = (j.get('data') or {}).get('roll_data') or []
@@ -74,14 +85,22 @@ def fetch_cls():
         title = clean(x.get('title') or '')
         brief = clean(x.get('brief') or '')
         lead = re.sub(r'^财联社\d{1,2}月\d{1,2}日电[，,]\s*', '', brief)
-        items.append({
+        it = {
+            'id': x.get('id'),
             'tm': datetime.datetime.fromtimestamp(ct, BJ).strftime('%H:%M:%S') if ct else '',
             'lv': x.get('level', ''),
             't': title or lead[:120],
             'st': [s.get('name') for s in (x.get('stock_list') or [])][:3],
             'b': brief[:220] if title else '',
             'sub': [s.get('subject_name') for s in (x.get('subjects') or []) if s.get('subject_name')],
-        })
+            'read': (int(x.get('reading_num') or 0) // 500) * 500,
+            'share': int(x.get('share_num') or 0),
+            'cmt': int(x.get('comment_num') or 0),
+            'top': 1 if x.get('is_top') else 0,
+            'jp': 1 if x.get('jpush') else 0,
+        }
+        it['score'] = heat_score(it)
+        items.append(it)
     return items[:20]
 
 
@@ -155,22 +174,24 @@ def fetch_cctv(prev):
 
 
 def merge_daily(prev, cls_all):
-    """按北京时间累积当日 A/B 级重要电报，跨天重置；无变化返回原对象避免写文件。"""
+    """按北京时间累积当日电报，按官方热度取 TOP30，跨天重置；无变化返回原对象避免写文件。"""
     today = datetime.datetime.now(BJ).strftime('%Y-%m-%d')
     old = (prev.get('items') or []) if isinstance(prev, dict) and prev.get('date') == today else []
-    seen = {(x.get('tm'), x.get('t')) for x in old}
-    added = 0
+    by_id = {x['id']: dict(x) for x in old if x.get('id')}
     for x in cls_all:
-        if x.get('lv') not in ('A', 'B'):
+        key = x.get('id')
+        if not key:
             continue
-        k = (x.get('tm'), x.get('t'))
-        if k not in seen:
-            seen.add(k)
-            old.append(x)
-            added += 1
-    old.sort(key=lambda x: x.get('tm', ''), reverse=True)
-    items = old[:40]
-    if not added and isinstance(prev, dict) and prev.get('date') == today and sig(prev.get('items')) == sig(items):
+        if key in by_id:
+            cur = by_id[key]
+            for k in ('read', 'share', 'cmt', 'top', 'jp'):
+                if int(x.get(k) or 0) > int(cur.get(k) or 0):
+                    cur[k] = x[k]
+            cur['score'] = heat_score(cur)
+        else:
+            by_id[key] = dict(x)
+    items = sorted(by_id.values(), key=lambda x: x.get('score') or 0, reverse=True)[:30]
+    if isinstance(prev, dict) and prev.get('date') == today and sig(prev.get('items')) == sig(items):
         return prev
     return {'date': today, 'updated': stamp(), 'items': items}
 
@@ -212,7 +233,7 @@ def main():
     cls_old = load_previous('cls_latest.json')
     hot_old = load_previous('cls_hot.json')
     daily = merge_daily(load_previous('cls_daily.json'), cls_all)
-    print(f'  当日重要电报累计 {len(daily["items"])} 条')
+    print(f'  当日热度 TOP 累计 {len(daily["items"])} 条')
     write_json('cls_daily.json', daily)
     write_json('cls_latest.json', {
         'updated': ts if sig(cls_all) != sig(cls_old.get('all_items')) else (cls_old.get('updated') or ts),
