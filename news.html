@@ -174,7 +174,6 @@ return {tag:c.tag,t:t,p:c.plates,_n:c.n};
 }).filter(x=>x.t).sort((a,b)=>b._n-a._n);
 return all.slice(0,TOP_N[key]||6);
 }
-function fmtTs(){return new Date(Date.now()+8*3600*1000).toISOString().replace('T',' ').slice(0,19)}
 function applyCctvData(sources,updated,fromLive){
  let changed=false;
  Object.keys(EPISODE).forEach(k=>{
@@ -185,13 +184,13 @@ function applyCctvData(sources,updated,fromLive){
   if(typeof src.locked==='boolean'&&CCTV_LOCKED[k]!==src.locked){CCTV_LOCKED[k]=src.locked;changed=true}
   if(nd&&cur&&cur>nd)return;
   if(sig===CCTV_SIG[k]){
-   if(src.updated&&!CCTV_UPDATED[k]){CCTV_UPDATED[k]=src.updated;changed=true}
+   if(src.updated&&src.updated!==CCTV_UPDATED[k]){CCTV_UPDATED[k]=src.updated;changed=true}
    return;
   }
   if(fromLive&&isFrozen(k)&&!(nd&&nd>cur))return;
   CCTV_DATE[k]=nd||cur;
   CCTV_SIG[k]=sig;
-  CCTV_UPDATED[k]=src.updated||fmtTs();
+  if(src.updated&&src.updated!==CCTV_UPDATED[k]){CCTV_UPDATED[k]=src.updated;changed=true}
   const t=topsFromEpisode(items,k);if(t.length)SRC_TOPS[k]=t;
   changed=true;
  });
@@ -339,7 +338,7 @@ const mx=days.length?days.slice().sort().slice(-1)[0]:'';
 return {date:mx,items:(mx?parts.filter(x=>bjDay(x.focus_date)===mx):parts).slice(0,60).map(x=>({t:x.title||'',b:x.brief||''}))};
 }
 async function grabCctv(key){
-if(isFrozen(key))return;
+if(!HAS_SNAPSHOT||isFrozen(key))return;
 const cb='__cctv_'+key+'_'+Date.now();
 const url='https://api.cntv.cn/NewVideo/getVideoListByColumn?id='+CCTV_ID[key]+'&n=60&sort=desc&p=1&mode=2&serviceId=tvcctv&callback='+cb+'&_='+Date.now();
 let ep;
@@ -348,7 +347,7 @@ catch(e){
 try{const r=await fetch('cctv_latest.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();const src=(j.sources||{})[key];if(src)ep={date:src.date,items:src.items||[]}}catch(e2){}
 }
 if(!ep||!ep.items.length)return;
-ep.updated=fmtTs();ep.locked=false;
+// 前端直连仅用于发现次日新一期，不改写服务端记录的最后更新时间与定稿状态
 if(applyCctvData({[key]:ep},'',true)){renderSources(CLS_ITEMS);refreshAnalysis();saveCctvCache()}
 }
 function syncCctvLive(){return Promise.all(Object.keys(EPISODE).map(grabCctv))}
@@ -412,7 +411,7 @@ const d=new Date(Date.now()+8*3600*1000);
 G('clock').textContent=pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds());
 updateAutoHint();
 }
-function autoSync(){syncAll();syncCctvLive()}
+async function autoSync(){await syncAll();await syncCctvLive()}
 const hadCache=loadCctvCache();
 if(!hadCache)saveCctvCache();
 G('fetchTime').textContent='正在加载快照…';
