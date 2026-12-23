@@ -150,7 +150,7 @@ const CAL=[
  {d:'滚动',m:'实时',t:'中东局势 / 霍尔木兹海峡通航',imp:'油价与风险偏好核心变量'},
 ];
 const NEG_RE=/不存在|未开展|未取得|未从|澄清|否认|不涉及|无相关|尚未|并未|不实|未.*订单|未.*收入|没有.*业务/;
-let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
+let CLS_ITEMS=DATA.cls,CLS_ALL=DATA.cls,DAILY_ITEMS=[],DAILY_SIG='',DAILY_UPDATED='',CCTV_DATE={},CCTV_UPDATED={},CCTV_FULL={},SRC_TOPS={},LAST_FETCH=DATA.meta.fetch,CLS_SIG='',CLS_ALL_SIG='',HOT_ITEMS=[],HOT_SIG='',HOT_UPDATED='',HAS_SNAPSHOT=false;
 CCTV_KEYS.forEach(k=>{CCTV_DATE[k]=DATA.meta[k];CCTV_UPDATED[k]='';SRC_TOPS[k]=EPISODE_TOPS[k]||[]});
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function tagCls(t){return t==='政策'?'policy':t==='产业'?'ind':t==='地缘'?'geo':'risk'}
@@ -164,13 +164,13 @@ if(kwHit(text,r.kw)){n++;r.plates.forEach(p=>{if(plates.indexOf(p)<0&&plates.len
 });
 return {n:n,plates:plates.length?plates:['—'],tag:tag};
 }
-function topsFromEpisode(items,key){
+function topsFromEpisode(items){
 const all=items.map(x=>{
 const t=String(x.t||'').replace(/^\[[^\]]*\]\s*/,'').trim();
 const c=classify(t+' '+(x.b||''));
 return {tag:c.tag,t:t,p:c.plates,_n:c.n};
 }).filter(x=>x.t).sort((a,b)=>b._n-a._n);
-return all.slice(0,TOP_N[key]||6);
+return all;
 }
 function applyCctvData(sources,updated){
  let changed=false;
@@ -179,22 +179,23 @@ function applyCctvData(sources,updated){
   const items=(src.items||[]).filter(x=>x&&x.t);if(!items.length)return;
   const cur=String(CCTV_DATE[k]||'').slice(0,10),nd=String(src.date||'').slice(0,10);
   if(nd&&cur&&cur>nd)return;
-  const t=topsFromEpisode(items,k),sig=JSON.stringify(t),upd=src.updated||'';
-  if(nd===cur&&sig===JSON.stringify(SRC_TOPS[k])&&upd===CCTV_UPDATED[k])return;
+  const all=topsFromEpisode(items),sig=JSON.stringify(all),upd=src.updated||'';
+  if(nd===cur&&sig===JSON.stringify(CCTV_FULL[k])&&upd===CCTV_UPDATED[k])return;
   CCTV_DATE[k]=nd||cur;CCTV_UPDATED[k]=upd;
-  if(t.length)SRC_TOPS[k]=t;
+  CCTV_FULL[k]=all;
+  SRC_TOPS[k]=all.slice(0,TOP_N[k]||6);
   changed=true;
  });
  if(changed&&updated)LAST_FETCH=updated;
  return changed;
 }
 function saveCctvCache(){
- try{localStorage.setItem(CCTV_CACHE,JSON.stringify({u:LAST_FETCH,d:CCTV_DATE,up:CCTV_UPDATED,t:SRC_TOPS}))}catch(e){}
+ try{localStorage.setItem(CCTV_CACHE,JSON.stringify({u:LAST_FETCH,d:CCTV_DATE,up:CCTV_UPDATED,f:CCTV_FULL}))}catch(e){}
 }
 function loadCctvCache(){
  try{
-  const j=JSON.parse(localStorage.getItem(CCTV_CACHE)||'null');if(!j||!j.t)return false;
-  CCTV_KEYS.forEach(k=>{if(j.d&&j.d[k]>=CCTV_DATE[k]&&j.t[k]&&j.t[k].length){CCTV_DATE[k]=j.d[k];SRC_TOPS[k]=j.t[k];if(j.up)CCTV_UPDATED[k]=j.up[k]}});
+  const j=JSON.parse(localStorage.getItem(CCTV_CACHE)||'null');if(!j||!j.f)return false;
+  CCTV_KEYS.forEach(k=>{if(j.d&&j.d[k]>=CCTV_DATE[k]&&j.f[k]&&j.f[k].length){CCTV_DATE[k]=j.d[k];CCTV_FULL[k]=j.f[k];SRC_TOPS[k]=j.f[k].slice(0,TOP_N[k]||6);if(j.up)CCTV_UPDATED[k]=j.up[k]}});
   if(j.u>LAST_FETCH)LAST_FETCH=j.u;
   return true;
  }catch(e){}return false;
@@ -206,9 +207,9 @@ const clsPool=[...poolMap.values()];
 const hotPool=HOT_ITEMS.filter(x=>!NEG_RE.test(x.t||''));
 const tx={
 cls:clsPool.map(x=>(x.t||'')+' '+(x.st||[]).join(' ')+' '+(x.sub||[]).join(' ')),
-xwlb:(SRC_TOPS.xwlb||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
-zwtx:(SRC_TOPS.zwtx||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
-xw30f:(SRC_TOPS.xw30f||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
+xwlb:(CCTV_FULL.xwlb||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
+zwtx:(CCTV_FULL.zwtx||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
+xw30f:(CCTV_FULL.xw30f||[]).map(x=>(x.t||'')+' '+(x.p||[]).join(' ')),
 hot:hotPool.map(x=>(x.t||'')+' '+(x.b||'')+' '+(x.st||[]).join(' ')),
 };
 const sectors=[],resonance=[];
@@ -234,7 +235,7 @@ const allTitles=[];
 SRC_KEYS.forEach(sk=>{
 if(sk==='cls')clsPool.forEach(x=>allTitles.push(x.t||''));
 else if(sk==='hot')hotPool.forEach(x=>allTitles.push(x.t||''));
-else (SRC_TOPS[sk]||[]).forEach(x=>allTitles.push(x.t||''));
+else (CCTV_FULL[sk]||[]).forEach(x=>allTitles.push(x.t||''));
 });
 const risks=[];
 RISK_TOPICS.forEach(tp=>{
@@ -390,7 +391,7 @@ renderSources(CLS_ITEMS);
 renderDaily();
 renderHot();
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。新闻联播/朝闻天下 TOP6、新闻30分 TOP10。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档、财联社电报与财联社热点资讯榜；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档与财联社一样每轮全量抓取，卡片显示各档最后实际更新时间，内容有补录或修订会自动刷新。卡片展示新闻联播/朝闻天下 TOP6、新闻30分 TOP10，共振/板块/风险按三档当日全量条目统计。财联社电报展示最近 10 条（A/B 级加红），「当日热度 TOP」按官方阅读数、分享数与加红级别加权全天累计取 TOP30（跨天重置）；共振/板块/风险按当日热度 TOP + 全量 20 条电报 + 热榜 + 央视三档五源重算；热榜按阅读热度排名，每 30 分钟更新。服务端直连接口定时生成快照，页面对齐工作日 08:00–15:59 每 7 分钟、其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
 // 对齐服务端错峰刻度（服务端 :03/:10/...、:03/:18/...，页面晚约 1 分钟同步）
 function nextSlotMs(){
