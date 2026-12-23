@@ -5,7 +5,7 @@
 跨源共振、板块拆解、风险清单完全由前端按规则库对 TOP10 内容重算，
 故服务端只需产出两份原始快照，不再生成 analysis.json。
 """
-import json, os, re, sys, datetime, urllib.request
+import json, re, sys, datetime, urllib.request
 
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
 CLS_SIGN = '6c73b056a64891cdc257dcf1914464ad'
@@ -16,11 +16,6 @@ CCTV_COLUMNS = {
     'zwtx': ('TOPC1451558496100826', '朝闻天下'),
     'xw30f': ('TOPC1451559097947700', '新闻30分'),
 }
-
-def in_window():
-    """北京时间 08:00-20:30 为抓取窗口，与页面自动同步一致。"""
-    m = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
-    return 8 * 60 <= m.hour * 60 + m.minute <= 20 * 60 + 30
 
 def stamp():
     return (datetime.datetime.utcnow() + datetime.timedelta(hours=8)).strftime('%Y-%m-%d %H:%M:%S')
@@ -89,9 +84,7 @@ def fetch_cctv():
     return out
 
 def main():
-    if os.environ.get('GITHUB_EVENT_NAME') == 'schedule' and not in_window():
-        print('非抓取窗口（北京时间 08:00-20:30），跳过本次定时抓取')
-        return
+    # 抓取节奏由工作流循环控制（活跃时段 5 分钟 / 其余时段 15 分钟），此处不再判断时段
     print('抓取财联社电报…')
     cls = fetch_cls()
     print(f'  {len(cls)} 条')

@@ -178,7 +178,7 @@ function kwHit(text,kws){return kws.some(k=>text.indexOf(k)>=0)}
 function bjParts(){const d=new Date(Date.now()+8*3600*1000);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()}}
 function expectedDay(key){const {day,min}=bjParts();return min<EPISODE[key].start?new Date(Date.now()+8*3600*1000-24*3600*1000).toISOString().slice(0,10):day}
 function isFrozen(key){const {day,min}=bjParts(),d=String(CCTV_DATE[key]||'').slice(0,10);return d===expectedDay(key)&&d===day&&min>=EPISODE[key].done}
-function isNewsActive(){const d=new Date(Date.now()+8*3600*1000),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=8*60&&m<=20*60+30}
+function isNewsActive(){const d=new Date(Date.now()+8*3600*1000),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=8*60&&m<=15*60+55}
 function classify(text){
 let plates=[],tag='产业',n=0;
 SECTOR_RULES.forEach(r=>{
@@ -278,7 +278,7 @@ const st=(x.st||[]).slice(0,3).map(n=>`<span class="st">${esc(n)}</span>`).join(
 return `<div class="hot-row"><div class="rank r${i+1<=3?i+1:''}">${i+1}</div><div class="hot-body"><div class="hot-t"><span class="tag ${x.lv==='B'?'risk':'ind'}">${x.lv==='B'?'重点':''}</span>${esc(x.t)}</div><div class="hot-meta"><span class="tm">${esc(x.tm)}</span>${st}</div></div></div>`;
 }).join('');
 html+=`<div class="src"><div class="src-h"><span class="dot" style="background:var(--pur)"></span><h3>财联社电报 · 实时TOP10</h3><button class="btn" id="clsRefresh">⟳ 立即刷新</button></div><div class="hot">${clsRows}</div>
-<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">政策 / 产业 / 行业 / 公告 / 地缘。<br>点「立即刷新」同步 · 08:00–20:30 每 5 分钟更新。</div></div>`;
+<div style="padding:9px 15px;font-size:10px;color:var(--mut);border-top:1px solid rgba(38,49,74,.5);line-height:1.6">政策 / 产业 / 行业 / 公告 / 地缘。<br>点「立即刷新」同步 · 08:00–15:55 每 5 分钟更新，其余时段每 15 分钟。</div></div>`;
 G('sourceGrid').innerHTML=html;
 G('clsRefresh').addEventListener('click',syncAll);
 }
@@ -356,7 +356,7 @@ let lastAutoOn=null;
 function updateAutoHint(){
 const on=isNewsActive();if(on===lastAutoOn)return;lastAutoOn=on;
 const el=G('autoHint');
-if(el){el.textContent=on?'自动刷新：开启 · 每 5 分钟同步':'自动刷新：已暂停（非活跃时段）';el.style.color=on?'var(--dn)':'var(--mut)'}
+if(el){el.textContent=on?'自动刷新：开启 · 每 5 分钟同步':'自动刷新：开启 · 每 15 分钟同步';el.style.color=on?'var(--dn)':'var(--mut)'}
 }
 function pad(n){return String(n).padStart(2,'0')}
 function tick(){
@@ -364,15 +364,16 @@ const d=new Date(Date.now()+8*3600*1000);
 G('clock').textContent=pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds());
 updateAutoHint();
 }
-function autoSync(){if(isNewsActive()){syncAll();syncCctvLive()}}
+function autoSync(){syncAll();syncCctvLive()}
 const hadCache=loadCctvCache();
 if(!hadCache)saveCctvCache();
 G('fetchTime').textContent=LAST_FETCH;
 renderSources(CLS_ITEMS);
 refreshAnalysis();
-G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），新闻联播/朝闻天下 TOP6、新闻30分 TOP10，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。快照与页面均 08:00–20:30 每 5 分钟同步。';
+G('foot').innerHTML='数据来源：央视网三档与财联社电报；板块与共振由关键词规则归纳，仅供参考，不构成投资建议。<br>央视三档固定档期（08:00 / 12:00 / 19:00），新闻联播/朝闻天下 TOP6、新闻30分 TOP10，当日播完「🔒 已定稿」锁定，次日新一期自动提炼。财联社电报实时滚动，共振、板块、风险清单按四源热点 + 最新电报重算。快照与页面 08:00–15:55 每 5 分钟同步，其余时段每 15 分钟同步。';
 updateAutoHint();tick();setInterval(tick,1000);
-setInterval(autoSync,5*60*1000);
+function scheduleAuto(){setTimeout(function(){autoSync();scheduleAuto()},(isNewsActive()?5:15)*60*1000)}
+scheduleAuto();
 setTimeout(autoSync,300);
 </script>
 </body>
