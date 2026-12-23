@@ -154,6 +154,27 @@ def fetch_cctv(prev):
     return out
 
 
+def merge_daily(prev, cls_all):
+    """按北京时间累积当日 A/B 级重要电报，跨天重置；无变化返回原对象避免写文件。"""
+    today = datetime.datetime.now(BJ).strftime('%Y-%m-%d')
+    old = (prev.get('items') or []) if isinstance(prev, dict) and prev.get('date') == today else []
+    seen = {(x.get('tm'), x.get('t')) for x in old}
+    added = 0
+    for x in cls_all:
+        if x.get('lv') not in ('A', 'B'):
+            continue
+        k = (x.get('tm'), x.get('t'))
+        if k not in seen:
+            seen.add(k)
+            old.append(x)
+            added += 1
+    old.sort(key=lambda x: x.get('tm', ''), reverse=True)
+    items = old[:40]
+    if not added and isinstance(prev, dict) and prev.get('date') == today and sig(prev.get('items')) == sig(items):
+        return prev
+    return {'date': today, 'updated': stamp(), 'items': items}
+
+
 def write_json(fn, data):
     text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     json.loads(text)
@@ -190,6 +211,9 @@ def main():
 
     cls_old = load_previous('cls_latest.json')
     hot_old = load_previous('cls_hot.json')
+    daily = merge_daily(load_previous('cls_daily.json'), cls_all)
+    print(f'  当日重要电报累计 {len(daily["items"])} 条')
+    write_json('cls_daily.json', daily)
     write_json('cls_latest.json', {
         'updated': ts if sig(cls_all) != sig(cls_old.get('all_items')) else (cls_old.get('updated') or ts),
         'items': cls_show, 'all_items': cls_all,

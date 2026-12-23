@@ -33,7 +33,7 @@ jobs:
         run: |
           set -e
           python3 fetch_news.py
-          git add cls_latest.json cctv_latest.json cls_hot.json
+          git add cls_latest.json cctv_latest.json cls_hot.json cls_daily.json
           if git diff --cached --quiet; then
             echo "快照无变化，跳过提交"
             exit 0
