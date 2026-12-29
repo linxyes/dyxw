@@ -160,9 +160,8 @@ function kwHit(text,kws){return kws.some(k=>text.indexOf(k)>=0)}
 function bjNow(){const d=new Date(Date.now()+8*3600*1000);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes(),sec:d.getUTCSeconds(),w:d.getUTCDay(),y:d.getUTCFullYear()}}
 function autoMode(){
 const d=bjNow(),t=d.min*60+d.sec;
-if(d.w>=1&&d.w<=5&&((t>=(11*60+35)*60&&t<=(11*60+49)*60+59)||(t>=(15*60+35)*60&&t<=(15*60+49)*60+59)))return 900;
-if(d.w>=1&&d.w<=5&&((t>=470*60&&t<=545*60+59)||(t>=720*60&&t<=775*60+59)))return 450;
-if((d.w===0||d.w===6)&&((t>=480*60&&t<=570*60+59)||(t>=720*60&&t<=810*60+59)))return 900;
+if(d.w>=1&&d.w<=5&&t>=470*60&&t<=950*60+59)return 450;
+if((d.w===0||d.w===6)&&t>=480*60&&t<=960*60+59)return 900;
 if(t>=1140*60&&t<=1230*60+59)return 900;
 return 0;
 }
@@ -433,7 +432,7 @@ updateAutoHint();tick();setInterval(tick,1000);
 function nextSlotMs(){
 const m=autoMode(),now=new Date(Date.now()+8*3600*1000);
 const t=now.getUTCHours()*3600+now.getUTCMinutes()*60+now.getUTCSeconds()+now.getUTCMilliseconds()/1000;
-if(m===450){const base=t<600*60?470*60:720*60;const r=(t-base)%450;return (r<=0.5?450:450-r)*1000}
+if(m===450){const r=(t-470*60)%450;return (r<=0.5?450:450-r)*1000}
 if(m===900){const r=t%900;return (r<=0.5?900:900-r)*1000}
 return 60000;
 }
