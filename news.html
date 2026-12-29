@@ -14,8 +14,18 @@ h1{font-size:26px;font-weight:800}
 .sub{color:var(--mut);font-size:12px;margin-top:4px}
 .auto-hint{font-size:11px;margin-top:6px;font-weight:600}
 .spacer{flex:1}
-.stamp{color:var(--mut);font-size:12px;text-align:right}
+.stamp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;color:var(--mut);font-size:12px;text-align:right}
 .stamp b{color:var(--cy);font-variant-numeric:tabular-nums}
+.acts{display:inline-flex;gap:6px;flex:none}
+.mini-btn{border:1px solid var(--acc);color:var(--acc);background:rgba(76,154,255,.08);font-size:12px;font-weight:600;padding:5px 12px;border-radius:7px;cursor:pointer;transition:.15s}
+.mini-btn:hover{background:rgba(76,154,255,.18)}
+.mini-btn:active{background:rgba(76,154,255,.26)}
+.mini-btn.sm{font-size:11px;padding:4px 10px;margin-left:0}
+.cfg{display:none;max-width:1280px;margin:0 auto 12px;padding:9px 14px;background:var(--card);border:1px solid var(--bd);border-radius:8px;font-size:12px;color:var(--mut)}
+.cfg.on{display:block}
+.cfg input{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:4px 7px;font-size:11px;width:min(300px,60vw);font-family:inherit;margin-right:6px}
+.cfg b{color:var(--acc)}
+.fix-hint{display:none;text-align:right;color:var(--cy);font-size:11px;margin:-6px 2px 10px}
 .section-title{font-size:15px;font-weight:800;margin:22px 0 12px;padding-left:10px;border-left:3px solid var(--acc);display:flex;align-items:center;gap:8px}
 .section-title .en{font-size:10px;color:var(--mut);font-weight:600;letter-spacing:1px}
 .resonance{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
@@ -78,18 +88,6 @@ h1{font-size:26px;font-weight:800}
 .hot-t.red{color:var(--up);font-weight:700}
 .hot-meta .hot-n{color:var(--acc2)}
 .foot{color:var(--mut);font-size:10.5px;margin-top:24px;padding-top:14px;border-top:1px solid var(--bd);line-height:1.7}
-.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;background:var(--card);border:1px solid var(--bd);border-radius:10px}
-.tools .btn-pat{font-size:12px;font-weight:800;color:#fff;background:#ff8a1f;border:1px solid #ff8a1f;border-radius:7px;padding:6px 13px;cursor:pointer}
-.tools .btn-pat:hover{background:#e6760e}
-.tools .btn-run{font-size:12px;font-weight:800;color:#071016;background:var(--cy);border:1px solid var(--cy);border-radius:7px;padding:6px 13px;cursor:pointer}
-.tools .btn-run:hover{background:#4de2e0}
-.tools .hint{color:var(--cy);font-size:11px}
-.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#ff4d4f22;color:var(--up)}
-.badge.on{background:#12c48b22;color:var(--dn)}
-.patbar{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;background:var(--card2);border:1px solid var(--bd);border-radius:10px;font-size:11px;color:var(--mut)}
-.patbar input{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;color:var(--tx);padding:6px 10px;font-size:12px}
-.patbar .btn-mini{font-size:11px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:5px 10px;cursor:pointer}
-.patbar .btn-mini:hover{border-color:var(--cy)}
 @media(max-width:820px){.grid2,.rb-grid{grid-template-columns:1fr 1fr}.sectors{grid-template-columns:1fr}.hot-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.grid2,.rb-grid{grid-template-columns:1fr}}
 </style>
@@ -100,21 +98,10 @@ h1{font-size:26px;font-weight:800}
   <div class="sub">新闻联播 · 朝闻天下 · 新闻30分 · 财联社电报 · 财联社热榜 ｜ 央视三档 TOP6/10 · 财联社电报（热度 TOP10 / 最新 10 条切换）· 热榜 TOP10 · 共振 · 风险日历</div>
   <div class="auto-hint" id="autoHint">自动刷新：--</div></div>
   <div class="spacer"></div>
-  <div class="stamp"><div>数据抓取 <b id="fetchTime">--</b></div><div>北京时间 <b id="clock">--:--:--</b></div></div>
+  <div class="stamp"><div>数据抓取 <b id="fetchTime">--</b></div><div>北京时间 <b id="clock">--:--:--</b></div><span class="acts"><button class="mini-btn" id="patToggle" type="button">令牌</button><button class="mini-btn" id="patFetch" type="button">刷新</button></span></div>
 </header>
-<div class="tools">
-  <button class="btn-pat" id="patToggle" type="button">设置令牌 · 自动修复</button>
-  <span class="badge" id="patBadge">未启用自动修复</span>
-  <button class="btn-run" id="patFetch" type="button">手动触发抓取</button>
-  <span class="hint" id="fixHint"></span>
-</div>
-<div class="patbar" id="patBar">
-  <span>GitHub PAT（仅 dyxw 仓库 Actions 写权限，仅存本机浏览器）：</span>
-  <input id="patInput" type="password" placeholder="ghp_..." autocomplete="off">
-  <button class="btn-mini" id="patSave" type="button">保存并启用</button>
-  <button class="btn-mini" id="patClear" type="button">清除</button>
-  <span id="patState"></span>
-</div>
+<div class="fix-hint" id="fixHint"></div>
+<div id="cfg" class="cfg"><div>手动抓取与快照过期自动修复需一个<b>仅 dyxw 仓库、Actions 写权限</b>的令牌；只保存在本机浏览器，不上传、不写入页面文件。</div><div style="margin-top:6px"><input id="patInput" type="password" placeholder="github_pat_..." autocomplete="off"><button class="mini-btn sm" id="patSave" type="button">保存</button><button class="mini-btn sm" id="patClear" type="button">清除</button><span id="patState"></span></div></div>
 <div class="section-title">一、各源 TOP 热点 <span class="en">TOP HOTSPOTS</span></div>
 <div class="grid2" id="sourceGrid"></div>
 <div class="section-title">财联社热榜 TOP10 <span class="en">HOT LIST · 阅读热度</span></div>
@@ -475,35 +462,32 @@ const ms=Date.parse(String(LAST_FETCH).replace(' ','T')+'+08:00');
 return isNaN(ms)?Infinity:(Date.now()-ms)/1000;
 }
 let LAST_DISPATCH=0,FIX_BUSY=false,AUTO_FIX_GAP=180000;
+function showHint(t){const el=G('fixHint');el.textContent=t||'';el.style.display=t?'block':'none'}
 function patUI(){
-const has=!!getPat();
-G('patBadge').textContent=has?'自动修复已启用':'未启用自动修复';
-G('patBadge').className='badge'+(has?' on':'');
-G('patToggle').textContent=has?'令牌设置 · 已启用':'设置令牌 · 自动修复';
-G('patState').textContent=has?'已保存（仅存本机浏览器）':'未设置 · 仅重载静态快照';
+G('patState').textContent=getPat()?'已设置':'未设置';
 G('patInput').value='';
 }
 function dispatchSnapshot(minGap,label){
 const t=getPat();
-if(!t){G('patBar').style.display='flex';patUI();G('fixHint').textContent='请先填写令牌';return false}
+if(!t){G('cfg').classList.add('on');patUI();showHint('未设置令牌 · 仅重载静态快照');return false}
 if(Date.now()-LAST_DISPATCH<(minGap||0)||FIX_BUSY)return false;
 LAST_DISPATCH=Date.now();FIX_BUSY=true;
-G('fixHint').textContent='已触发'+label+' · 等待新快照…';
+showHint('已触发'+label+' · 等待新快照…');
 fetch(DISPATCH_URL,{
 method:'POST',
 headers:{'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
 body:JSON.stringify({ref:'main',inputs:{force:true}})
 }).then(function(r){
 if(r.status===204){
-G('fixHint').textContent='已触发'+label+' · 约 30~60 秒后更新';
+showHint('已触发'+label+' · 约 30~60 秒后更新');
 setTimeout(autoSync,15000);setTimeout(autoSync,35000);
 }else if(r.status===401||r.status===403){
-G('fixHint').textContent='令牌无效或权限不足（需 Actions 写权限）';
-G('patBar').style.display='flex';patUI();
+showHint('令牌无效或权限不足（需 Actions 写权限）');
+G('cfg').classList.add('on');patUI();
 }else{
-G('fixHint').textContent='触发失败 HTTP '+r.status;
+showHint('触发失败 HTTP '+r.status);
 }
-}).catch(function(e){G('fixHint').textContent='触发失败：'+e.message}).finally(function(){FIX_BUSY=false});
+}).catch(function(e){showHint('触发失败：'+e.message)}).finally(function(){FIX_BUSY=false});
 return true;
 }
 function autoFixTick(){
@@ -513,17 +497,16 @@ const maxAge=m===450?720:1200;
 if(snapAgeSec()>maxAge)dispatchSnapshot(AUTO_FIX_GAP,'自动修复');
 }
 G('patToggle').addEventListener('click',function(){
-const bar=G('patBar'),show=bar.style.display!=='flex';
-bar.style.display=show?'flex':'none';
-if(show)patUI();
+const on=G('cfg').classList.toggle('on');
+if(on)patUI();
 });
 G('patSave').addEventListener('click',function(){
 const v=G('patInput').value.trim();
-if(!/^gh[pousr]_/.test(v)){G('patState').textContent='令牌格式不正确（应以 ghp_ 等开头）';return}
-setPat(v);patUI();G('fixHint').textContent='';
+if(!/^gh[pousr]_/.test(v)){G('patState').textContent='令牌格式不正确';return}
+setPat(v);patUI();G('cfg').classList.remove('on');showHint('令牌已保存到本机');setTimeout(function(){showHint('')},4000);
 });
-G('patClear').addEventListener('click',function(){setPat('');patUI();G('fixHint').textContent=''});
-G('patFetch').addEventListener('click',function(){dispatchSnapshot(0,'手动抓取')});
+G('patClear').addEventListener('click',function(){setPat('');patUI();showHint('已清除本机令牌');setTimeout(function(){showHint('')},4000)});
+G('patFetch').addEventListener('click',function(){autoSync();dispatchSnapshot(0,'手动抓取')});
 patUI();
 setInterval(autoFixTick,10000);
 </script>
