@@ -18,6 +18,9 @@ on:
     # === 非交易日(周六/周日) 12:00-13:30 每 15 分：UTC 04:00-04:45 + 05:00-05:30(周六/周日) ===
     - cron: '0,15,30,45 4 * * 6,0'
     - cron: '0,15,30 5 * * 6,0'
+    # === 交易日 11:35、15:35 各一次：UTC 03:35、07:35（周一至周五） ===
+    - cron: '35 3 * * 1-5'
+    - cron: '35 7 * * 1-5'
     # === 每天 19:00-20:30 每 15 分：UTC 11:00-11:45 + 12:00-12:30 ===
     - cron: '0,15,30,45 11 * * *'
     - cron: '0,15,30 12 * * *'
@@ -46,6 +49,7 @@ jobs:
         env:
           TZ: Asia/Shanghai
           EVENT: ${{ github.event_name }}
+          SCHED: ${{ github.event.schedule }}
         run: |
           set +e
           FILES="cls_latest.json cctv_latest.json cls_hot.json cls_daily.json"
@@ -54,6 +58,8 @@ jobs:
           frame_allowed() {
             local t=$((10#$(TZ=Asia/Shanghai date +%H%M%S)))
             local w=$((10#$(TZ=Asia/Shanghai date +%u)))
+            # 交易日 11:35 / 15:35 定点（+15 分钟容错，供延迟触发兜底）
+            if [ "$w" -le 5 ] && { { [ "$t" -ge 113500 ] && [ "$t" -le 114959 ]; } || { [ "$t" -ge 153500 ] && [ "$t" -le 154959 ]; }; }; then GAP=0; return 0; fi
             if [ "$w" -le 5 ]; then
               if [ "$t" -ge 75000 ] && [ "$t" -le 90559 ]; then GAP=450; return 0; fi
               if [ "$t" -ge 120000 ] && [ "$t" -le 125559 ]; then GAP=450; return 0; fi
@@ -125,6 +131,12 @@ jobs:
 
           if [ "$EVENT" != "schedule" ]; then
             echo "[$(ts)] 手动触发，强制抓取一轮"
+            do_round
+            exit $?
+          fi
+
+          if [ "$SCHED" = "35 3 * * 1-5" ] || [ "$SCHED" = "35 7 * * 1-5" ]; then
+            echo "[$(ts)] 交易日定点触发，抓取一轮"
             do_round
             exit $?
           fi
