@@ -12,7 +12,7 @@ on:
     # UTC 23:50(周日-周四 = 北京周一-周五 07:50)
     - cron: '50 23 * * 0-4'
     # UTC 00:20-07:50 每 30 分钟(周一-周五 = 北京周一-周五 08:20-15:50)
-    - cron: '5,20,35,50 0-7 * * 1-5'
+    - cron: '*/5 0-7 * * 1-5'
     # === 非交易日(周六/周日) 08:00-16:00 每 15 分 ===
     - cron: '0,15,30,45 0-7 * * 6,0'
     - cron: '0 8 * * 6,0'
@@ -68,13 +68,13 @@ jobs:
             # 备份旧产物：抓取失败时恢复，绝不留下半成品或覆盖旧快照
             for f in $FILES; do cp "$f" "/tmp/dyxw_old_$f"; done
             for attempt in 1 2; do
-              if timeout --kill-after=10 180 python3 -u fetch_news.py; then
+              if timeout --kill-after=5 120 python3 -u fetch_news.py; then
                 ok=1
                 break
               fi
               echo "[$(ts)] 第 ${attempt} 次抓取失败，保留旧快照"
               for f in $FILES; do cp "/tmp/dyxw_old_$f" "$f"; done
-              [ "$attempt" -eq 1 ] && sleep 45
+              [ "$attempt" -eq 1 ] && sleep 15
             done
             if [ "$ok" -ne 1 ]; then
               echo "[$(ts)] 连续两次抓取失败，等待下一帧"
