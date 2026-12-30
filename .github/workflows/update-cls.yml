@@ -12,7 +12,7 @@ on:
     # UTC 23:50(周日-周四 = 北京周一-周五 07:50)
     - cron: '50 23 * * 0-4'
     # UTC 00:20-07:50 每 30 分钟(周一-周五 = 北京周一-周五 08:20-15:50)
-    - cron: '20,50 0-7 * * 1-5'
+    - cron: '5,20,35,50 0-7 * * 1-5'
     # === 非交易日(周六/周日) 08:00-16:00 每 15 分 ===
     - cron: '0,15,30,45 0-7 * * 6,0'
     - cron: '0 8 * * 6,0'
@@ -41,7 +41,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@v4
       - name: 抓取并发布快照
@@ -139,26 +139,32 @@ jobs:
             exit $?
           fi
 
-          if ! frame_allowed; then
-            echo "[$(ts)] 窗口外，不抓取"
-            exit 0
-          fi
-          GAP=${GAP:-900}
-          [ "$GAP" -eq 450 ] && MAX=4 || MAX=1
-          anchor=$(date +%s)
-          echo "[$(ts)] 锚点开始，节奏 ${GAP}s，最多 ${MAX} 帧"
-          frame=0
-          while [ "$frame" -lt "$MAX" ]; do
-            target=$(( anchor + frame * 450 ))
-            wait=$(( target - $(date +%s) ))
-            [ "$wait" -gt 0 ] && sleep "$wait"
-            if frame_allowed; then
-              echo "[$(ts)] 第 $((frame+1)) 帧"
-              do_round
+          loop_end() {
+            local d=$(TZ=Asia/Shanghai date +%u) t=$((10#$(TZ=Asia/Shanghai date +%H%M)))
+            if [ "$d" -le 5 ] && [ "$t" -ge 750 ] && [ "$t" -lt 1155 ]; then echo "today 11:55:00"; return 0; fi
+            if [ "$d" -le 5 ] && [ "$t" -ge 1155 ] && [ "$t" -le 1550 ]; then echo "today 15:50:59"; return 0; fi
+            if [ "$d" -ge 6 ] && [ "$t" -ge 800 ] && [ "$t" -lt 1200 ]; then echo "today 12:00:00"; return 0; fi
+            if [ "$d" -ge 6 ] && [ "$t" -ge 1200 ] && [ "$t" -le 1600 ]; then echo "today 16:00:59"; return 0; fi
+            if [ "$t" -ge 1900 ] && [ "$t" -le 2030 ]; then echo "today 20:30:59"; return 0; fi
+            return 1
+          }
+          END_SPEC=$(loop_end) || { echo "[$(ts)] 窗口外，跳过"; exit 0; }
+          WIN_END=$(TZ=Asia/Shanghai date -d "$END_SPEC" +%s)
+          HARD_END=$(( $(date +%s) + 250 * 60 ))
+          [ "$WIN_END" -gt "$HARD_END" ] && WIN_END=$HARD_END
+          echo "[$(ts)] 长循环开始，窗口截止 $(TZ=Asia/Shanghai date -d @"$WIN_END" '+%H:%M:%S')"
+          while [ "$(date +%s)" -lt "$WIN_END" ]; do
+            T0=$(date +%s)
+            if ! frame_allowed; then sleep 60; continue; fi
+            age=$(TZ=Asia/Shanghai python3 -c "import datetime,json,time;u=json.load(open('cls_hot.json')).get('updated','');dt=datetime.datetime.strptime(u,'%Y-%m-%d %H:%M:%S').replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8)));print(max(0,int(time.time()-dt.timestamp())))" ) || age=99999
+            if [ "$age" -lt "$GAP" ]; then
+              S=$(( GAP - age ))
             else
-              echo "[$(ts)] 第 $((frame+1)) 帧已在窗口外，结束"
-              break
+              echo "[$(ts)] 快照年龄 ${age}s >= ${GAP}s，开始抓取"
+              if do_round; then S=$(( GAP - ( $(date +%s) - T0 ) )); else S=45; fi
             fi
-            frame=$((frame+1))
+            [ "$S" -gt 60 ] && S=60
+            [ "$S" -lt 1 ] && S=1
+            sleep "$S"
           done
-          echo "[$(ts)] 锚点结束"
+          echo "[$(ts)] 长循环结束"
