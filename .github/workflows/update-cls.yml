@@ -127,17 +127,7 @@ jobs:
                 echo "[$(ts)] 窗口外，跳过"
                 exit 0
               fi
-              age=$(python3 - <<'PY'
-          import datetime, json, time
-          try:
-              u = json.load(open('cls_hot.json', encoding='utf-8')).get('updated', '')
-              dt = datetime.datetime.strptime(u, '%Y-%m-%d %H:%M:%S')
-              epoch = dt.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8))).timestamp()
-              print(max(0, int(time.time() - epoch)))
-          except Exception:
-              print(99999)
-          PY
-)
+              age=$(TZ=Asia/Shanghai python3 -c "import datetime,json,time;u=json.load(open('cls_hot.json')).get('updated','');dt=datetime.datetime.strptime(u,'%Y-%m-%d %H:%M:%S').replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8)));print(max(0,int(time.time()-dt.timestamp())))" || echo 99999)
               if [ "$age" -lt "$GAP" ]; then
                 echo "[$(ts)] 快照年龄 ${age}s < ${GAP}s，跳过"
                 exit 0
