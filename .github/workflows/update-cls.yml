@@ -85,10 +85,10 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             # 备份新产物后对齐远端，避免 reset 冲掉刚抓的数据
             for f in $FILES; do cp "$f" "/tmp/dyxw_new_$f"; done
-            pushed=0
-            for i in 1 2 3; do
+            local pushed=0 retry
+            for retry in 1 2 3; do
               if ! git fetch -q origin main; then
-                echo "[$(ts)] git fetch 失败，第 $i 次重试"
+                echo "[$(ts)] git fetch 失败，第 $retry 次重试"
                 sleep 3
                 continue
               fi
@@ -106,7 +106,7 @@ jobs:
                 pushed=1
                 break
               fi
-              echo "[$(ts)] git push 失败，第 $i 次重试"
+              echo "[$(ts)] git push 失败，第 $retry 次重试"
               sleep 3
             done
             if [ "$pushed" != "1" ]; then
@@ -130,18 +130,18 @@ jobs:
           [ "$GAP" -eq 450 ] && MAX=4 || MAX=1
           anchor=$(date +%s)
           echo "[$(ts)] 锚点开始，节奏 ${GAP}s，最多 ${MAX} 帧"
-          i=0
-          while [ "$i" -lt "$MAX" ]; do
-            target=$(( anchor + i * 450 ))
+          frame=0
+          while [ "$frame" -lt "$MAX" ]; do
+            target=$(( anchor + frame * 450 ))
             wait=$(( target - $(date +%s) ))
             [ "$wait" -gt 0 ] && sleep "$wait"
             if frame_allowed; then
-              echo "[$(ts)] 第 $((i+1)) 帧"
+              echo "[$(ts)] 第 $((frame+1)) 帧"
               do_round
             else
-              echo "[$(ts)] 第 $((i+1)) 帧已在窗口外，结束"
+              echo "[$(ts)] 第 $((frame+1)) 帧已在窗口外，结束"
               break
             fi
-            i=$((i+1))
+            frame=$((frame+1))
           done
           echo "[$(ts)] 锚点结束"
