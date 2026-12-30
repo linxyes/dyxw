@@ -21,6 +21,10 @@ on:
     - cron: '0,15,30 12 * * *'
   workflow_dispatch:
     inputs:
+      mode:
+        description: "外部巡检填 schedule_check 走间隔门槛，留空立即抓取"
+        type: string
+        default: ""
       force:
         description: '忽略时段强制抓取一轮'
         type: boolean
@@ -44,6 +48,7 @@ jobs:
         env:
           TZ: Asia/Shanghai
           EVENT: ${{ github.event_name }}
+          MODE: ${{ github.event.inputs.mode || '' }}
         run: |
           set +e
           FILES="cls_latest.json cctv_latest.json cls_hot.json cls_daily.json"
@@ -117,6 +122,28 @@ jobs:
           }
 
           if [ "$EVENT" != "schedule" ]; then
+            if [ "$MODE" = "schedule_check" ]; then
+              if ! frame_allowed; then
+                echo "[$(ts)] 窗口外，跳过"
+                exit 0
+              fi
+              age=$(python3 - <<'PY'
+          import datetime, json, time
+          try:
+              u = json.load(open('cls_hot.json', encoding='utf-8')).get('updated', '')
+              dt = datetime.datetime.strptime(u, '%Y-%m-%d %H:%M:%S')
+              epoch = dt.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8))).timestamp()
+              print(max(0, int(time.time() - epoch)))
+          except Exception:
+              print(99999)
+          PY
+)
+              if [ "$age" -lt "$GAP" ]; then
+                echo "[$(ts)] 快照年龄 ${age}s < ${GAP}s，跳过"
+                exit 0
+              fi
+              echo "[$(ts)] 巡检触发：快照年龄 ${age}s，达到 ${GAP}s，开始抓取"
+            fi
             echo "[$(ts)] 手动触发，强制抓取一轮"
             do_round
             exit $?
